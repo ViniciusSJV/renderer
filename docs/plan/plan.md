@@ -12,7 +12,7 @@ Nenhum passo começa sem spec validada e autorização.
 
 | Passo | Objetivo (uma frase) | Decisões | Depende de | Tamanho |
 |---|---|---|---|---|
-| 1. CI, referências e portão | Guardar as imagens como são hoje, com o erro da câmera anotado, e avisar quando uma mudar | D-1, D-6, D-7, D-8 | nada | completo: cria a linha de base |
+| 1. [CI, referências e portão](spec-01-gate.md) | Guardar as imagens como são hoje, com o erro da câmera anotado, e avisar quando uma mudar | D-1, D-6 a D-8, D-12 a D-17 | nada | completo: cria a linha de base |
 | 2. Câmera | Corrigir a matriz da câmera (R1), com as mudanças de imagem previstas | D-1 | 1 | completo: muda imagens |
 | 3. Performance | Renderizar mais rápido, com a imagem idêntica | D-2, D-4 | 1, 2 | completo: toca o caminho de toda imagem |
 | 4. Sombra do vidro | O vidro deixa de fazer sombra de objeto opaco; inclui R2 | D-3 | 1, 2 | completo: muda imagens |

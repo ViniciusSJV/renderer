@@ -13,8 +13,8 @@ Ele não faz:
 ## Regras fixas
 - O agente propõe; a pessoa valida. Sem "validado", não há commit. O "validado" de uma parada não vale para a seguinte. Push só a pedido, nunca forçado.
 - Nenhum passo começa sem spec validada e autorização para aquele passo.
-- O portão decide se um passo passa. **Erro grave** (D-6), sempre parada obrigatória:
-  1. numa cena da régua, o render quebra ou não grava uma imagem válida (falta o arquivo, tamanho errado, cor NaN);
+- O portão decide se um passo passa. **Erro grave** (D-6, D-15), sempre parada obrigatória:
+  1. numa cena da régua, o render quebra ou não grava uma imagem válida (falta o arquivo, tamanho errado, cor NaN ou infinita);
   2. a mesma cena, no mesmo commit, dá pixels diferentes entre duas execuções, números de threads ou sistemas do CI;
   3. uma imagem muda sem estar na previsão, ou muda em passo que prometeu imagem idêntica;
   4. uma referência é regravada sem a pessoa dizer "pode gravar".

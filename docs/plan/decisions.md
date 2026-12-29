@@ -15,5 +15,11 @@
 | D-9 | O vocabulário do projeto | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-9) |
 | D-10 | Fim de linha LF por padrão, acima das regras do Librarian | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-10) |
 | D-11 | Comentários no código em português sem acentos, com passo e decisão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-11) |
+| D-12 | A régua tem 12 cenas, com `cena_video` em 480x270; cena nova entra quando um passo criar algo que nenhuma cobre | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-12) |
+| D-13 | `cap6` e o teste do fim de linha do PPM corrigidos antes das referências; exceção à D-7 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-13) |
+| D-14 | Como a referência é trocada, com commit próprio e conferência no CI; entrada na `master` sem squash | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-14) |
+| D-15 | Aviso de cor inválida; amplia a D-6: cor infinita também é erro grave | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-15) |
+| D-16 | Rust fixo no arquivo do CI, e o medidor recusa outra versão; completa a D-8 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-16) |
+| D-17 | Um push antes de gravar as referências, para comparar os sistemas | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-17) |
 
 O próximo número livre está em [inbox.md](inbox.md).
