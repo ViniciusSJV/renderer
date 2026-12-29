@@ -3,12 +3,13 @@
 **Atualizado em:** 2026-12-29. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 1, P1 da [spec](spec-01-gate.md): validada. Falta: autorização para a P2, o aviso de cor inválida.
+1. Passo 1, P2 da [spec](spec-01-gate.md): validada. Falta: autorização para a P3, a régua e o CI.
 
 ## Em andamento
 | Parada | O quê | Estado |
 |---|---|---|
-| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada; o hash entra no próximo commit |
+| Passo 1, P2 | [aviso de cor inválida](../reports/step-01/stop-2.md) | validada; o hash entra no próximo commit |
+| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada, `52583b5`, sem push |
 | Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada, `26dff0b`, sem push |
 
 ## Fechados
@@ -47,7 +48,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Tampa do cone errada fora da altura 1 (muda o `cap14`) | `src/cone.rs:30` | 5 |
 | Cone: ponto errado em raio paralelo à lateral | `src/cone.rs:73` | 5 |
 | Objeto muito pequeno (escala 0.02) quebra o programa | `src/matrix.rs:190`, `:195-197` | 6 |
-| Cor NaN vira 1.0 sem aviso | `src/color.rs:26` | 1, só o aviso (D-15); a conta que gera a cor inválida, 6 |
+| Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 (D-15) | `src/color.rs:26` | a conta que gera a cor inválida, 6 |
 
 **Efeito no Librarian, a tratar na spec do passo**
 - Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, cujo hash o Librarian guarda, mesmo sem tocar nos arquivos dele. [previsão] `src/bin/librarian_measure.rs:1-3`, `:67`

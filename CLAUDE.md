@@ -34,7 +34,7 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 
 | Para quê | Comando | Último resultado |
 |---|---|---|
-| Testes | `cargo test --locked` | 212 passam (2026-12-29, Windows) |
+| Testes | `cargo test --locked` | 215 passam (2026-12-29, Windows) |
 | Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-29, Windows) |
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 11 s |
 | Portão | não existe; nasce no passo 1 | |

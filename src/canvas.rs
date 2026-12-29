@@ -1,4 +1,5 @@
 use crate::color::Color;
+use std::io::Write;
 use std::vec::Vec;
 
 pub struct Canvas {
@@ -81,7 +82,21 @@ impl Canvas {
         pixel_data
     }
 
+    // Passo 1 (D-15): cor NaN ou infinita vira 0 ou 255 na imagem e parece normal; por isso o
+    // aviso. A imagem nao muda, e falha ao escrever o aviso e ignorada para nao perder o render.
+    fn warn_invalid_colors(&self) {
+        let invalid = self.pixels.iter()
+            .filter(|c| !(c.red.is_finite() && c.green.is_finite() && c.blue.is_finite()))
+            .count();
+        if invalid > 0 {
+            // Linha montada antes e gravada de uma vez: dois programas no mesmo log nao a embaralham.
+            let warning = format!("AVISO cor invalida: {} pixels\n", invalid);
+            let _ = std::io::stderr().write_all(warning.as_bytes());
+        }
+    }
+
     pub fn to_ppm(&self) -> Vec<u8> {
+        self.warn_invalid_colors();
         let header = self.create_ppm_header();
         let pixel_data = self.create_ppm_pixel_data();
 
@@ -109,6 +124,7 @@ impl Canvas {
     }
 
     pub fn to_png(&self) -> Vec<u8> {
+        self.warn_invalid_colors();
         let mut pixel_data = Vec::new();
         let mut encoder = png::Encoder::new(&mut pixel_data, self.width as u32, self.height as u32);
         encoder.set_color(png::ColorType::RGBA);
