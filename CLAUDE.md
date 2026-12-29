@@ -35,10 +35,12 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 | Para quê | Comando | Último resultado |
 |---|---|---|
 | Testes | `cargo test --locked` | 215 passam (2026-12-29, Windows) |
+| Testes da régua | `node --test tools/ruler/measure.test.js` | 22 passam (2026-12-29, Windows) |
 | Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-29, Windows) |
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 11 s |
-| Portão | não existe; nasce no passo 1 | |
-| CI depois do push | não existe; nasce no passo 1 | |
+| Portão | `node tools/enki/gate-run.js` | saída 3, sem referências até a P4 (2026-12-29, Windows); cerca de 54 s |
+| Histórico das referências | `node tools/ruler/history.js` | 0 misturados (2026-12-29) |
+| CI depois do push | `node tools/enki/ci-green.js --repo <dono/nome> --sha <commit>` | nunca rodou |
 
 **Cuidado:** os programas de `caps/` gravam na pasta atual e sobrescrevem imagens versionadas. Compile aqui e rode o executável de uma pasta fora do repositório. `cap15` e `cena_video` precisam dos `.obj` copiados para lá.
 

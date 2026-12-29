@@ -21,5 +21,6 @@
 | D-15 | Aviso de cor inválida; amplia a D-6: cor infinita também é erro grave | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-15) |
 | D-16 | Rust fixo no arquivo do CI, e o medidor recusa outra versão; completa a D-8 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-16) |
 | D-17 | Um push antes de gravar as referências, para comparar os sistemas | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-17) |
+| D-18 | O `--accept` recusa cena sem referência que já está na linha de base; completa a D-14 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-18) |
 
 O próximo número livre está em [inbox.md](inbox.md).

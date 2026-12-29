@@ -1,0 +1,47 @@
+{
+  "projeto": {
+    "portao_saida": 3,
+    "categorias": {
+      "cap4": "sem_referencia",
+      "cap5": "sem_referencia",
+      "cap6": "sem_referencia",
+      "cap7": "sem_referencia",
+      "cap9": "sem_referencia",
+      "cap10": "sem_referencia",
+      "cap11": "sem_referencia",
+      "cap12": "sem_referencia",
+      "cap13": "sem_referencia",
+      "cap14": "sem_referencia",
+      "cap15": "sem_referencia",
+      "cena_video": "sem_referencia"
+    },
+    "hashes": {
+      "cap4": "1a0d9527d7c5",
+      "cap5": "532139b29cd3",
+      "cap6": "b5c787b01ea4",
+      "cap7": "b208ed3bdd3f",
+      "cap9": "8ec6e585702f",
+      "cap10": "67d0cdcb6d89",
+      "cap11": "80832ba5d43b",
+      "cap12": "95577c72ae8a",
+      "cap13": "8ce703b4d506",
+      "cap14": "7082ae902dcb",
+      "cap15": "3c928d7aa128",
+      "cena_video": "d07032c21675"
+    },
+    "cargo_test_passam": 215
+  },
+  "copia_certa_com_referencias": {
+    "portao_saida": 0,
+    "identicas": 12,
+    "cargo_test_passam": 215
+  },
+  "copia_com_erro_triangle_79": {
+    "portao_saida": 1,
+    "cargo_test_passam": 215,
+    "cargo_test_falham": 0,
+    "identicas": 11,
+    "diferentes": ["cena_video"],
+    "cena_video": { "pixels_diferentes": 13487, "maior_diferenca": 250, "regiao": "65,97 a 404,248" }
+  }
+}

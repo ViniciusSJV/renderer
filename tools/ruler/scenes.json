@@ -1,0 +1,14 @@
+[
+  { "id": "cap4", "program": "cap4", "args": [], "output": "cap4.ppm", "size": [1000, 1000] },
+  { "id": "cap5", "program": "cap5", "args": [], "output": "cap5.ppm", "size": [500, 500] },
+  { "id": "cap6", "program": "cap6", "args": [], "output": "cap6.ppm", "size": [500, 500] },
+  { "id": "cap7", "program": "cap7", "args": [], "output": "cap8.ppm", "size": [1000, 500] },
+  { "id": "cap9", "program": "cap9", "args": [], "output": "cap9.ppm", "size": [1000, 500] },
+  { "id": "cap10", "program": "cap10", "args": [], "output": "cap10.ppm", "size": [1000, 500] },
+  { "id": "cap11", "program": "cap11", "args": [], "output": "cap11-final-fresnel-effect.png", "size": [2048, 1080] },
+  { "id": "cap12", "program": "cap12", "args": [], "output": "cap12.png", "size": [2048, 1080] },
+  { "id": "cap13", "program": "cap13", "args": [], "output": "cap13.png", "size": [2048, 1800] },
+  { "id": "cap14", "program": "cap14", "args": [], "output": "cap14.png", "size": [1000, 700] },
+  { "id": "cap15", "program": "cap15", "args": [], "output": "cap15.png", "size": [1920, 1080] },
+  { "id": "cena_video", "program": "cena_video", "args": ["cena_video.png", "480", "270"], "output": "cena_video.png", "size": [480, 270] }
+]

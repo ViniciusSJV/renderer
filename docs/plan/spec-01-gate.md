@@ -61,7 +61,7 @@ Tudo em `tools/ruler/`, em Node, sem dependência.
 - `ruler.md`: por cena, categoria, hash, pixels diferentes, maior diferença de 0 a 255 e a região. Para cada `diferente`, a referência, a imagem nova e o mapa;
 - as imagens e os mapas.
 
-**Troca de referência:** `measure.js --accept <cenas> --step <n> --approved-by "Nome, data" [--forecast <arquivo>]`. Só aceita cena `diferente` que esteja na previsão, ou `sem_referencia`. Recusa as demais. O `refs.json` guarda hash, passo, data e quem aprovou.
+**Troca de referência:** `measure.js --accept <cenas> --step <n> --approved-by "Nome, data" [--forecast <arquivo>]`. Só aceita cena `diferente` que esteja na previsão, ou `sem_referencia`. Recusa as demais, e também `sem_referencia` de cena que já está na linha de base (D-18). O `refs.json` guarda hash, passo, data e quem aprovou.
 
 **`enki.json`, seção `gate`:**
 
@@ -174,7 +174,7 @@ A mudança atinge 13.487 pixels (10,41%), com diferença máxima de 250, e só n
 - **O `cap7` grava `cap8.ppm`** (`caps/cap7.rs:72`). A régua usa o nome do programa.
 - **R4:** 4 imagens versionadas continuam sem bater com o código: `cap8.ppm`, `cap9.ppm`, `cap10.ppm` e `cap11-final-fresnel-effect.png`. Elas não são referência.
 - **Segunda mudança na mesma cena, dentro de um passo:** a categoria não vê. Cada relatório de parada guarda os hashes e os compara com os da parada anterior.
-- **Fim de linha do PPM em imagem larga:** nenhum teste confere, e a régua não vê, porque compara pixels ([P1](../reports/step-01/stop-1.md), seção 6).
+- **Fim de linha do PPM em imagem larga:** nenhum teste confere. Desde a P3, a régua recusa um PPM sem o fim de linha final; no meio do arquivo, continua sem ver ([P1](../reports/step-01/stop-1.md), seção 6).
 - **Squash e rebase** no pull request podem reprovar o `historico`.
 
 ## Decisão → onde entrou
@@ -191,6 +191,7 @@ A mudança atinge 13.487 pixels (10,41%), com diferença máxima de 250, e só n
 | D-15 | item 2, P2 | casos 2 a 4 e 7 |
 | D-16 | medidor; versões consultadas | caso 10 |
 | D-17 | push entre P3 e P4 | tabela do push |
+| D-18 | troca de referência | caso 11 |
 
 ## Paradas
 

@@ -5,3 +5,6 @@
 
 # Consultas antigas do PLAYME (removido); o Librarian Studio grava em librarian/.studio.
 /ai/consultas/
+
+# Saida do medidor e do portao (tools/ruler, enki.json).
+/out/

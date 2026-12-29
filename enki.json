@@ -1,1 +1,15 @@
-{ "asciiCommits": true }
+{
+  "asciiCommits": true,
+  "gate": {
+    "compile": "cargo build --release --locked --bins",
+    "measure": "node tools/ruler/measure.js",
+    "output": "out/measure.json",
+    "sources": ["src", "caps", "Cargo.toml", "Cargo.lock"],
+    "cases": ["tools/ruler"],
+    "originals": ["suzanne.obj", "suzanne-suave.obj", "teapot.obj"],
+    "serious": ["quebrou", "instavel"],
+    "right": ["identica"],
+    "baseline": "tools/ruler-baseline.json",
+    "report": "out/gate.md"
+  }
+}

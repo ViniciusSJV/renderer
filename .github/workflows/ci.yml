@@ -1,0 +1,81 @@
+# Passo 1 (D-8, D-14, D-16): testes e regua em Linux e Windows, com versoes fixas.
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+env:
+  RUST_VERSION: 1.98.1 # a mesma do tools/ruler/measure.js, que recusa outra
+  RUSTUP_TOOLCHAIN: 1.98.1
+defaults:
+  run:
+    shell: bash
+jobs:
+  testes:
+    strategy:
+      fail-fast: false # um sistema que falha nao cancela o outro
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+      - run: cargo test --locked
+      - run: node --test tools/ruler/measure.test.js
+
+  regua:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+      - name: portao
+        run: node tools/enki/gate-run.js
+      # So roda com o portao aprovado: uma linha de base gravada sem referencia, ou com "diferente", nao passa.
+      - name: todas identicas
+        run: node tools/enki/gate.js --new out/measure.json --serious quebrou,instavel,diferente,sem_referencia
+      # Mesmo com o portao reprovado: o job sistemas precisa do hashes.json, e a pessoa, das imagens.
+      - name: guarda a pasta out
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: regua-${{ matrix.os }}
+          path: out/
+          if-no-files-found: error
+
+  sistemas:
+    needs: regua
+    if: ${{ !cancelled() }} # tambem com a regua vermelha: e outra pergunta
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: regua-ubuntu-24.04
+          path: out/linux
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: regua-windows-2025
+          path: out/windows
+      - run: node tools/enki/gate.js --base out/linux/hashes.json --new out/windows/hashes.json --serious quebrou,instavel
+
+  historico:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # o historico inteiro: history.js para com erro se faltar commit
+          persist-credentials: false
+      - run: node tools/ruler/history.js

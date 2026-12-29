@@ -61,3 +61,11 @@ Onde uma decisão diz `refs/`, a pasta é `tools/ruler/refs/`; o motivo está na
 - **Relação com a D-14:** subir código e referência no mesmo push vale para trocar uma referência que já existe; esta é a primeira gravação.
 - **Recusadas:** um push só, no fechamento; a pessoa rodar o medidor no Linux dela, porque não testa o CI nem o Linux do GitHub.
 - **Onde entra:** spec do passo 1, entre a P3 e a P4.
+
+## D-18
+**O `--accept` recusa cena sem referência que já está na linha de base; completa a D-14 (a pessoa, 2026-12-29; proposta e recomendação do agente).**
+- **Por quê:** apagar a referência antiga fazia a cena mudada parecer nova, e cena nova não precisa de previsão.
+- **Aceitos na mesma resposta, além da spec:** o medidor recompila o pacote do zero; o job `regua` exige todas as cenas idênticas; PNG com transparência ou bloco extra é `quebrou`; no merge, o `refs.json` é conferido registro por registro.
+- **Recusada:** deixar como limite escrito, com a pessoa olhando o commit da troca.
+- **Limite:** quem também apagar a linha de base passa; a mudança aparece no commit.
+- **Onde entra:** `tools/ruler/measure.js`, na troca de referência.
