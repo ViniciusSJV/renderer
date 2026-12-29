@@ -50,7 +50,8 @@ fn main() {
                 let normal = hit.object.normal_at(point);
                 let eye = -ray.direction;
 
-                let color = hit.object.material().lighting(hit.object, light, point, eye, normal, true);
+                // Passo 1 (D-13): sombra desligada; a cena so tem esta esfera, e o lado escuro dela ja sai so com a luz ambiente.
+                let color = hit.object.material().lighting(hit.object, light, point, eye, normal, false);
 
                 let mut canvas = canvas_mutex.lock().unwrap();
                 canvas.set_pixel_color(x, y, color);

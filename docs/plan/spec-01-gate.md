@@ -174,6 +174,7 @@ A mudança atinge 13.487 pixels (10,41%), com diferença máxima de 250, e só n
 - **O `cap7` grava `cap8.ppm`** (`caps/cap7.rs:72`). A régua usa o nome do programa.
 - **R4:** 4 imagens versionadas continuam sem bater com o código: `cap8.ppm`, `cap9.ppm`, `cap10.ppm` e `cap11-final-fresnel-effect.png`. Elas não são referência.
 - **Segunda mudança na mesma cena, dentro de um passo:** a categoria não vê. Cada relatório de parada guarda os hashes e os compara com os da parada anterior.
+- **Fim de linha do PPM em imagem larga:** nenhum teste confere, e a régua não vê, porque compara pixels ([P1](../reports/step-01/stop-1.md), seção 6).
 - **Squash e rebase** no pull request podem reprovar o `historico`.
 
 ## Decisão → onde entrou

@@ -225,11 +225,9 @@ mod tests_canvas {
     fn ppm_files_terminated_by_newline() {
         let canvas = Canvas::new(5, 3);
 
-        let _ppm = canvas.to_ppm();
+        let ppm = canvas.to_ppm();
 
-        let expected_result = String::from("\n").into_bytes();
-
-        assert_eq!(expected_result, expected_result);
+        assert_eq!(ppm.last(), Some(&b'\n'));
     }
 }
 

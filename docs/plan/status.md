@@ -3,12 +3,13 @@
 **Atualizado em:** 2026-12-29. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 1, P1 da [spec](spec-01-gate.md): autorizada em 2026-12-29.
+1. Passo 1, P1 da [spec](spec-01-gate.md): validada. Falta: autorização para a P2, o aviso de cor inválida.
 
 ## Em andamento
 | Parada | O quê | Estado |
 |---|---|---|
-| Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada; o hash entra no próximo commit |
+| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada; o hash entra no próximo commit |
+| Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada, `26dff0b`, sem push |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -37,8 +38,8 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Defeito | Onde | Passo |
 |---|---|---|
 | R4: 5 das 11 imagens dos capítulos não saem iguais hoje | seção 4 do mapa | 1 |
-| `cap6` fixa "na sombra" (corrige na P1); `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap6.rs:53`, `caps/cap7.rs:72` | 1 |
-| Teste do fim de linha do PPM nunca falha | `src/canvas.rs:232` | 1 |
+| `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap7.rs:72` | nenhum |
+| O fim de linha do PPM só é testado em imagem pequena; a régua não vê a falta dele | `src/canvas.rs:225` | nenhum; limite aceito na P1 |
 | Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, antes de mexer |
 | Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | 3 |
 | `t` NaN quebra a ordenação | `src/intersection.rs:115` | 3 |
