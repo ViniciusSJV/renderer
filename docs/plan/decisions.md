@@ -1,0 +1,19 @@
+# Decisões
+
+Índice. O texto de cada uma fica em `decisions/step-NN.md`. Decisão registrada não se edita: a nova cita a antiga.
+
+| N | Decisão (uma linha) | Data | Estado | Texto |
+|---|---|---|---|---|
+| D-1 | O erro da câmera (R1) é um passo próprio, logo depois do portão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-1) |
+| D-2 | A ordem dos seis passos | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-2) |
+| D-3 | Os outros defeitos ficam "para acompanhar", cada um ligado a um passo | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-3) |
+| D-4 | O objetivo e o que o projeto não faz | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-4) |
+| D-5 | Prefixo `D-`; commits em português, sem acentos e sem coautoria | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-5) |
+| D-6 | O que é erro grave, e o que entra em `serious` no portão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-6) |
+| D-7 | A régua compara pixels, com tolerância zero | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-7) |
+| D-8 | CI em Linux e Windows, com o Rust fixo em 1.98.1 | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-8) |
+| D-9 | O vocabulário do projeto | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-9) |
+| D-10 | Fim de linha LF por padrão, acima das regras do Librarian | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-10) |
+| D-11 | Comentários no código em português sem acentos, com passo e decisão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-11) |
+
+O próximo número livre está em [inbox.md](inbox.md).

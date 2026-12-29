@@ -1,0 +1,66 @@
+# Estado em uma página
+
+**Atualizado em:** 2026-12-29. Limite: 150 linhas. O histórico fica nos relatórios.
+
+## Próximo trabalho
+1. Passo 1 (CI, referências e portão). Falta: autorização para escrever a spec, e a spec.
+
+## Para a spec do passo 1
+- **Em aberto, a resolver na spec:** como as referências são trocadas depois de uma mudança prevista e aprovada, sem que o passo seguinte comece com cenas marcadas como "diferente".
+- No `enki.json`, `serious` só recebe a cena quebrada ou inválida e a cena instável; "diferente" não entra (D-6).
+- Fecham lá: a lista de cenas (D-7) e a versão exata dos sistemas do CI (D-8).
+
+## Em andamento
+| Parada | O quê | Estado |
+|---|---|---|
+| Preparação, P2 | [a base](../reports/step-00/stop-2.md) | validada; o hash entra no próximo commit |
+
+## Fechados
+| Passo | Data | Commit e CI | Relatórios |
+|---|---|---|---|
+| Preparação, P1 (mapa) | 2026-12-29 | `897a821`, sem push; não há CI | [mapa](../reports/mapping/01-render-flow.md) |
+
+## Congelado
+Lista no [CLAUDE.md](../../CLAUDE.md).
+
+## Para acompanhar
+Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/mapping/01-render-flow.md).
+
+**Ligados por decisão da pessoa**
+
+| Defeito | Onde | Passo |
+|---|---|---|
+| R1: a câmera usa `-forward.x` no lugar de `-forward.y`; um teste protege o erro | `src/transformations.rs:18`, `:78` | 2 |
+| R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
+| R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
+| R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
+| R6: caixa de grupo errada para formas grandes | `src/object.rs:170-173` | 5 |
+
+**Passo proposto pelo agente e validado com a base**
+
+| Defeito | Onde | Passo |
+|---|---|---|
+| R4: 5 das 11 imagens dos capítulos não saem iguais hoje | seção 4 do mapa | 1 |
+| `cap6` fixa "na sombra"; `cap7` grava `cap8.ppm` | `caps/cap6.rs:53`, `caps/cap7.rs:72` | 1 |
+| Teste do fim de linha do PPM nunca falha | `src/canvas.rs:232` | 1 |
+| Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, antes de mexer |
+| Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | 3 |
+| `t` NaN quebra a ordenação | `src/intersection.rs:115` | 3 |
+| Esfera com raio diferente de 1 sai com o tamanho errado | `src/sphere.rs:36` | 5 |
+| Tampa do cone errada fora da altura 1 (muda o `cap14`) | `src/cone.rs:30` | 5 |
+| Cone: ponto errado em raio paralelo à lateral | `src/cone.rs:73` | 5 |
+| Objeto muito pequeno (escala 0.02) quebra o programa | `src/matrix.rs:190`, `:195-197` | 6 |
+| Cor NaN vira 1.0 sem aviso | `src/color.rs:26` | 6; o passo 1 decide se a régua a detecta |
+
+**Efeito no Librarian, a tratar na spec do passo**
+- Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, cujo hash o Librarian guarda, mesmo sem tocar nos arquivos dele. [previsão] `src/bin/librarian_measure.rs:1-3`, `:67`
+- Os `count!()` ficam nas funções que o passo 3 vai acelerar. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
+
+## Medidas que valem hoje
+| O quê | Resultado | Quem mediu |
+|---|---|---|
+| Linux e Windows, commit `e38254b`: vidro-4k (`librarian_measure`), `cena_video` em 1920x1080 e `cap11` | mesmo SHA256 | a pessoa, fora daqui; não conferido pelo agente. As outras imagens não foram comparadas |
+| `cena_video` em 2048x1080, 24 threads, Windows | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
+
+## Dados fora do Git
+Nenhum. Os `.obj` estão versionados.

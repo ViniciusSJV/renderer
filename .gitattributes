@@ -1,3 +1,5 @@
+* text=auto eol=lf
+
 # Consultas antigas preservadas com git add -f mantem os bytes avaliados.
 ai/consultas/** -text
 # Perfil do Librarian Studio: instrucoes e criterios entram na query e nos hashes.
