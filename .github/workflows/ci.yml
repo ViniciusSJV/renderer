@@ -9,6 +9,7 @@ env:
 defaults:
   run:
     shell: bash
+# O Node e o que vem na maquina do GitHub, sem versao fixa: cada job escreve no log qual rodou (Passo 1, P4).
 jobs:
   testes:
     strategy:
@@ -22,6 +23,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+      - run: node --version
       - run: cargo test --locked
       - run: node --test tools/ruler/measure.test.js
 
@@ -37,6 +39,7 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install "$RUST_VERSION" --profile minimal --no-self-update
+      - run: node --version
       - name: portao
         run: node tools/enki/gate-run.js
       # So roda com o portao aprovado: uma linha de base gravada sem referencia, ou com "diferente", nao passa.
@@ -68,6 +71,7 @@ jobs:
         with:
           name: regua-windows-2025
           path: out/windows
+      - run: node --version
       - run: node tools/enki/gate.js --base out/linux/hashes.json --new out/windows/hashes.json --serious quebrou,instavel
 
   historico:
@@ -78,4 +82,5 @@ jobs:
         with:
           fetch-depth: 0 # o historico inteiro: history.js para com erro se faltar commit
           persist-credentials: false
+      - run: node --version
       - run: node tools/ruler/history.js
