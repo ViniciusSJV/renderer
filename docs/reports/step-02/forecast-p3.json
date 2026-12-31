@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "origem": "spec do passo 2, coluna 'Depois da P2', contorno do cap14 e efeito no Librarian. Escrita antes de medir na P3. O codigo nao muda nesta parada. Vale para a 3a e a 3b.",
+    "portao_saida_3a": 0,
+    "nao_mudam": [
+      "cap4",
+      "cap5",
+      "cap6"
+    ],
+    "porcentagem_contra_as_referencias": {
+      "cap4": 0,
+      "cap5": 0,
+      "cap6": 0,
+      "cap7": 32.47,
+      "cap9": 20.85,
+      "cap10": 28.67,
+      "cap11": 27.3,
+      "cap12": 18.57,
+      "cap13": 29.51,
+      "cap14": 53.63,
+      "cap15": 15.96,
+      "cena_video": 63.25
+    },
+    "hashes": {
+      "cap4": "1a0d9527d7c525170ad615f8b3322f6e0497b3f37aae08151745b8c5ac9bacec",
+      "cap5": "532139b29cd3cceae6c922be8a66e9ec5a287af34af0d42bb82eb9410f08124b",
+      "cap6": "b5c787b01ea45b52ad02602a805685d1b58e9a6a4d0e33215049cbb9236d2d0a",
+      "cap7": "dd5c03306b40b4acfc329181f4997997998a26c76f75129abd15fa59ef9776e9",
+      "cap9": "a757e66d59aac4bd25e6aa31295610b37dd72e9cdd82b6d2a4354c3c56311051",
+      "cap10": "f49d767047db541799754972d53d5fbeba157edfd1d9bd9bce93ae812574234c",
+      "cap11": "6034bed8fb9ab9c34157cbaf68ce387a411f5f56baaed59b36dcb53bf9829b9b",
+      "cap12": "12585325ee531932bd7c510664d1d38c78b1d5156138c0ea154b1a48bdbf0cc8",
+      "cap13": "864eb33515f5227babbea9d1fb8b4cd04f8a07680def9904b8ecef633ead1a1d",
+      "cap14": "d9e7919307cd7d3feefd162a4ba6b1eb52609ff47f21a98e402c9722433e7b51",
+      "cap15": "1e7ab00d10a1a0d7d761110d6e227f137f8a9433b9cec98c0303b3c87d1cf891",
+      "cena_video": "14705debc35bd84321ea20d6b51839f1a1b6026ed61581f655cbfd4344d1c15a"
+    },
+    "testes": {
+      "cargo": 221,
+      "node": 22
+    },
+    "contorno_cap14_depois": {
+      "cubo": {
+        "esquerda": 373.2,
+        "topo": 266.4,
+        "direita": 617.9,
+        "base": 506.5
+      },
+      "esfera": {
+        "esquerda": 217.2,
+        "topo": 286.7,
+        "direita": "coberta",
+        "base": 461.6
+      },
+      "tolerancia_pixels": 1
+    },
+    "librarian": {
+      "sha256_arquivo": {
+        "librarian_measure_2048x1080": "8bd321ff7ea97b60bb958ee437bbee9895731d1c9eb8f13ae0e7625967a138c1",
+        "librarian_measure_mesh_64x64": "640dc34ef3e54ba74e2daa499e4f82c1d3519c4455415957c5d43bccc29b63ca"
+      },
+      "contagem_malha_64x64": {
+        "src/triangle.rs:39": 186522,
+        "src/object.rs:30": 186522,
+        "src/matrix.rs:194": 527966,
+        "src/bounds.rs:60": 321274,
+        "src/groups.rs:87": 321274,
+        "src/world.rs:46": 5694,
+        "src/world.rs:93": 5694,
+        "src/world.rs:110": 5853
+      }
+    },
+    "referencias_gravadas": 0
+  },
+  "itens": {
+    "cap7": "diferente",
+    "cap9": "diferente",
+    "cap10": "diferente",
+    "cap11": "diferente",
+    "cap12": "diferente",
+    "cap13": "diferente",
+    "cap14": "diferente",
+    "cap15": "diferente",
+    "cena_video": "diferente"
+  }
+}

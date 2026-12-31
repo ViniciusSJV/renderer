@@ -34,12 +34,12 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 
 | Para quê | Comando | Último resultado |
 |---|---|---|
-| Testes | `cargo test --locked` | 215 passam (2026-12-30, Windows) |
-| Testes da régua | `node --test tools/ruler/measure.test.js` | 22 passam (2026-12-30, Windows) |
-| Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-29, Windows) |
+| Testes | `cargo test --locked` | 221 passam (2026-12-31, Windows) |
+| Testes da régua | `node --test tools/ruler/measure.test.js` | 22 passam (2026-12-31, Windows) |
+| Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-31, Windows) |
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 11 s |
-| Portão | `node tools/enki/gate-run.js` | saída 0, 12 `identica` (2026-12-30, Windows); cerca de 54 s |
-| Histórico das referências | `node tools/ruler/history.js` | 161 commits, 0 misturados (2026-12-30) |
+| Portão | `node tools/enki/gate-run.js` | saída 0, 12 `identica` (2026-12-31, Windows); cerca de 57 s |
+| Histórico das referências | `node tools/ruler/history.js` | 165 commits, 0 misturados (2026-12-31), com o commit da P3 do passo 2 ensaiado num clone |
 | CI depois do push | `node tools/enki/ci-green.js --repo <dono/nome> --sha <commit>` | `7c84b7f`: verde nos 6 jobs (2026-12-30) |
 
 **Cuidado:** os programas de `caps/` gravam na pasta atual e sobrescrevem imagens versionadas. Compile aqui e rode o executável de uma pasta fora do repositório. `cap15` e `cena_video` precisam dos `.obj` copiados para lá.
