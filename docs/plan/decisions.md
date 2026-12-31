@@ -30,5 +30,15 @@
 | D-24 | A P2 ganha um teste: numa câmera girada e inclinada, o raio do centro passa pelo alvo; 221 testes | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-24) |
 | D-25 | O teste da D-24 confere também a distância do alvo, porque o raio do centro sozinho não acusa o olhar estragado; completa a D-24 | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-25) |
 | D-26 | Câmera olhando na direção do `up`: aceita no passo 2; o passo 6 não fecha sem resolver, do jeito que a pessoa decidir; até lá, nenhuma cena nova da régua olha assim | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-26) |
+| D-27 | O passo 3 faz sete mudanças de velocidade, uma por commit, com os erros plantados pegos antes; sem parar no acerto mais perto | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-27) |
+| D-28 | A compilação com LTO entra por último; o fechamento mostra o tempo com e sem ela | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-28) |
+| D-29 | O que é ganho: 5 rodadas em rodízio, mediana de 3% ou mais, mais rápido em todas; nenhuma cena piora mais de 3% | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-29) |
+| D-30 | Autorizado mover dois `count!()` (eram um, até a validação da spec) e pôr outros; o antes e o depois contam a mesma coisa | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-30) |
+| D-31 | Transform mudado depois de `World::new` e `t` NaN continuam "para acompanhar" | 2026-12-31 | vale; a exceção sobre a sombra foi relaxada pela D-34 | [step-03](decisions/step-03.md#d-31) |
+| D-32 | O `t` NaN seria conferido na montagem do mundo | 2026-12-31 | substituída pela D-34 | [step-03](decisions/step-03.md#d-32) |
+| D-33 | As inversas que sobram ficam de fora | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-33) |
+| D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-34) |
+| D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-35) |
+| D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
 
 O próximo número livre está em [inbox.md](inbox.md).

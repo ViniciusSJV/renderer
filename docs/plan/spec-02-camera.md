@@ -1,6 +1,6 @@
 # Spec do passo 2: câmera
 
-**Estado:** validada em 2026-12-30. A P1 foi validada em 2026-12-30 ([relatório](../reports/step-02/stop-1.md)); a P2 foi validada em 2026-12-31 ([relatório](../reports/step-02/stop-2.md)); a P3, com as 9 referências, foi validada em 2026-12-31, e o passo espera o CI verde ([relatório](../reports/step-02/stop-3.md)). Mudou depois de validada: um teste a mais na P2 (D-24), que confere também a distância (D-25).
+**Estado:** validada em 2026-12-30. A P1 foi validada em 2026-12-30 ([relatório](../reports/step-02/stop-1.md)); a P2 foi validada em 2026-12-31 ([relatório](../reports/step-02/stop-2.md)); a P3, com as 9 referências, foi validada em 2026-12-31, e o passo fechou com o [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52895935407) em `e2309d3` ([relatório](../reports/step-02/stop-3.md)). Mudou depois de validada: um teste a mais na P2 (D-24), que confere também a distância (D-25).
 **Tamanho:** completo, porque muda 9 das 12 imagens.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Detalhe das medidas: [relatório](../reports/documentation-02/stop-1.md), seções 3 a 8. Decisões: [step-02](decisions/step-02.md).

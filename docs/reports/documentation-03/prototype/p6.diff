@@ -1,0 +1,144 @@
+diff --git a/src/bounds.rs b/src/bounds.rs
+index ed2594e..df56eef 100644
+--- a/src/bounds.rs
++++ b/src/bounds.rs
+@@ -57,6 +57,11 @@ impl Bounds {
+     }
+ 
+     pub fn intersects(&self, ray: Ray) -> bool {
++        self.range(ray).is_some()
++    }
++
++    /// Em que trecho do raio ele esta dentro da caixa.
++    pub fn range(&self, ray: Ray) -> Option<(f64, f64)> {
+         crate::count!();
+         let (mut t_min, mut t_max) = (f64::NEG_INFINITY, f64::INFINITY);
+         for (origin, direction, minimum, maximum) in [
+@@ -66,7 +71,7 @@ impl Bounds {
+         ] {
+             let (axis_min, axis_max) = if direction.abs() < crate::EPSILON {
+                 if origin < minimum || origin > maximum {
+-                    return false;
++                    return None;
+                 }
+                 (f64::NEG_INFINITY, f64::INFINITY)
+             } else {
+@@ -79,9 +84,9 @@ impl Bounds {
+             t_min = t_min.max(axis_min);
+             t_max = t_max.min(axis_max);
+             if t_min > t_max {
+-                return false;
++                return None;
+             }
+         }
+-        true
++        Some((t_min, t_max))
+     }
+ }
+\ No newline at end of file
+diff --git a/src/groups.rs b/src/groups.rs
+index a26847c..6376d22 100644
+--- a/src/groups.rs
++++ b/src/groups.rs
+@@ -13,6 +13,9 @@ pub struct Groups {
+     pub subgroups: Vec<Groups>,
+     pub transform: Matrix<4>,
+     pub local_bounds: Bounds,
++    /// So triangulos com numeros validos: so a caixa deles e certa, e so ela a sombra pode pular pela
++    /// distancia. As outras formas tem caixa errada em grupo (R6), e com NaN ela sai no lugar errado.
++    trusted_box: bool,
+ }
+ 
+ impl Default for Groups {
+@@ -49,7 +52,12 @@ impl Groups {
+         for child in &children {
+             local_bounds = local_bounds.union(child.bounds());
+         }
++        let trusted_box = children.iter().all(|child| match child {
++            Object::Triangle(t) => [t.p1, t.p2, t.p3].iter().all(|p| (p.x + p.y + p.z).is_finite()) && t.transform.data.iter().flatten().all(|v| v.is_finite()),
++            _ => false,
++        });
+         Groups {
++            trusted_box,
+             children,
+             subgroups: vec![],
+             transform: Matrix::identity(),
+@@ -76,7 +84,8 @@ impl Groups {
+         for subgroup in &subgroups {
+             local_bounds = local_bounds.union(subgroup.bounds());
+         }
+-        Self { children: vec![], subgroups, transform: Matrix::identity(), local_bounds }
++        let trusted_box = subgroups.iter().all(|g| g.trusted_box && g.transform.data.iter().flatten().all(|v| v.is_finite()));
++        Self { trusted_box, children: vec![], subgroups, transform: Matrix::identity(), local_bounds }
+     }
+ 
+     pub fn bounds(&self) -> Bounds {
+@@ -98,6 +107,26 @@ impl Groups {
+         }
+     }
+ 
++    /// Se algum `t` serve. Para no primeiro e pula a caixa toda atras da origem ou depois do limite;
++    /// a folga cobre o arredondamento da borda.
++    pub fn any(&self, ray: Ray, limit: f64) -> bool {
++        crate::count!();
++        let local_ray = ray.to_local(self.transform);
++        let Some((enter, leave)) = self.local_bounds.range(local_ray) else { return false };
++        let slack = 1e-6 * (1. + limit);
++        if self.trusted_box && (enter > limit + slack || leave < -slack) {
++            return false;
++        }
++        for child in &self.children {
++            let mut found = false;
++            child.intersect_t(local_ray, &mut |t| found |= Hit::blocks(t, limit, found));
++            if found {
++                return true;
++            }
++        }
++        self.subgroups.iter().any(|subgroup| subgroup.any(local_ray, limit))
++    }
++
+     pub fn intersect(&self, ray: Ray) -> Intersections {
+         crate::count!();
+         let local_ray = ray.to_local(self.transform);
+diff --git a/src/intersection.rs b/src/intersection.rs
+index 4025b65..6016f05 100644
+--- a/src/intersection.rs
++++ b/src/intersection.rs
+@@ -113,6 +113,12 @@ pub struct Hit<'a> {
+ }
+ 
+ impl<'a> Hit<'a> {
++    /// Se `t` tapa a luz. NaN antes de um acerto valido quebra: nunca vira "sem sombra" em silencio.
++    pub fn blocks(t: f64, limit: f64, already: bool) -> bool {
++        assert!(already || !t.is_nan(), "t NaN no raio de sombra");
++        t > 0. && t < limit
++    }
++
+     fn same(&self, other: &Hit) -> bool {
+         self.t == other.t && self.object == other.object
+     }
+diff --git a/src/world.rs b/src/world.rs
+index b6cabd9..4066650 100644
+--- a/src/world.rs
++++ b/src/world.rs
+@@ -113,12 +113,17 @@ impl World {
+         let direction = shadow_vector.normalize();
+ 
+         let shadow_ray  = Ray::new(point, direction);
+-        if let Some(hit) = self.trace(shadow_ray).iter().find(|h| h.t > 0.) {
+-            if hit.t < distance {
++        // Sombra e sim ou nao: basta um acerto entre o ponto e a luz, em qualquer ordem.
++        let cached = self.inverses.len() == self.objects.len();
++        for (i, object) in self.objects.iter().enumerate() {
++            let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
++            let mut found = false;
++            object.each_t(shadow_ray.set_transform(inverse), &mut |t| found |= Hit::blocks(t, distance, found));
++            if found {
+                 return true;
+             }
+         }
+-        false
++        self.groups.iter().any(|group| group.any(shadow_ray, distance))
+     }
+ 
+     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {

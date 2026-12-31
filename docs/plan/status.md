@@ -3,21 +3,20 @@
 **Atualizado em:** 2026-12-31. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 2, câmera: o CI verde depois do push. Só então o passo fecha.
-2. Passo 3, performance: não começa antes da medida nova, na "Trava do passo 3".
+1. Passo 3, performance, P1: os testes que faltam, sem mexer em `src/`. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
-Passo 2. Documentação validada: [medição](../reports/documentation-02/stop-1.md) e [spec](../reports/documentation-02/stop-2.md).
+Passo 3. Documentação validada; nenhum código mudou. Paradas: P1 a P4, P5a, P5b e P6 a P9.
 
 | Parada | Estado | Relatório |
 |---|---|---|
-| P1, R1 | validada em 2026-12-30, com commit e sem push. 217 testes; portão com saída 0; as 9 cenas mudaram como previsto | [P1](../reports/step-02/stop-1.md) |
-| P2, zoom | validada em 2026-12-31, com commit e sem push. 221 testes; portão com saída 0; os 12 hashes como previsto | [P2](../reports/step-02/stop-2.md) |
-| P3, referências | 9 referências e a linha de base gravadas em 2026-12-31, com o "pode gravar" da pessoa. Portão sem previsão: saída 0, 12 `identica`. Validada em 2026-12-31. **Falta o CI verde** | [P3](../reports/step-02/stop-3.md) |
+| Medir e propor | feita em 2026-12-31; decisões D-27 a D-34 | [medição](../reports/documentation-03/stop-1.md) |
+| [Spec](spec-03-speed.md) | validada em 2026-12-31, com a P5 dividida (D-35) e a ressalva da sombra (D-36); com commit e sem push | [spec](../reports/documentation-03/stop-2.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
 |---|---|---|---|
+| 2. [Câmera](spec-02-camera.md) | 2026-12-31 | `37b561d` a `e2309d3`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52895935407) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-02/stop-1.md), [spec](../reports/documentation-02/stop-2.md), [P1](../reports/step-02/stop-1.md), [P2](../reports/step-02/stop-2.md), [P3](../reports/step-02/stop-3.md) |
 | 1. [CI, referências e portão](spec-01-gate.md) | 2026-12-30 | `26dff0b` a `7c84b7f`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md), [P1](../reports/step-01/stop-1.md), [P2](../reports/step-01/stop-2.md), [P3](../reports/step-01/stop-3.md), [P4](../reports/step-01/stop-4.md) |
 | Preparação, P2 (base) | 2026-12-29 | `49b18d0`, com push; não havia CI | [base](../reports/step-00/stop-2.md) |
 | Preparação, P1 (mapa) | 2026-12-29 | `897a821`, com push; não havia CI | [mapa](../reports/mapping/01-render-flow.md) |
@@ -35,6 +34,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Câmera olhando na direção do `up`: pode sair imagem torta, sem aviso. **O risco nasceu no passo 2 (P2):** antes o programa quebrava. **O passo 6 não fecha sem resolver;** a pessoa decide como: mensagem de erro ou a vista de cima funcionando. **Até lá, nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26) | `src/transformations.rs:14` | 6; atenção no 5 |
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
+| **A sombra que para no primeiro acerto** (P6 do passo 3, ainda não feita) **supõe que todo objeto tapa a luz por inteiro.** Se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo (D-36) | `src/world.rs:92-107` | 4 |
 | R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
 | R6: caixa de grupo errada para formas grandes | `src/object.rs:170-173` | 5 |
 
@@ -45,9 +45,10 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | R4: 8 das 11 imagens versionadas dos capítulos não saem iguais hoje; eram 4 antes do passo 2, que mudou a câmera de todas menos `cap4`, `cap5` e `cap6` | seção 4 do mapa | nenhum; as do README têm gatilho na D-22 |
 | `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap7.rs:72` | nenhum |
 | O fim de linha do PPM só é testado em imagem pequena; a régua só vê a falta do último | `src/canvas.rs:225` | nenhum; limite aceito na P1 |
-| Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, antes de mexer |
-| Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | 3 |
-| `t` NaN quebra a ordenação | `src/intersection.rs:115` | 3 |
+| Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, na P1 |
+| Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | sem passo; fica fora do 3 (D-31) |
+| `t` NaN quebra a ordenação | `src/intersection.rs:115` | sem passo; no 3, só a sombra muda (D-31, D-34) |
+| Cubo ampliado cerca de 58 mil vezes ou mais pode gerar `t` NaN com números válidos, quando o raio sai exatamente de um canto: zero vezes infinito. A esfera também, na escala 1e200 | `src/cube.rs:33` | sem passo (D-34) |
 | Esfera com raio diferente de 1 sai com o tamanho errado | `src/sphere.rs:36` | 5 |
 | Tampa do cone errada fora da altura 1 (muda o `cap14`; a referência guarda a borda quebrada) | `src/cone.rs:30` | 5 |
 | Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 1 pixel do `cap13`; eram 6 com a câmera antiga | `src/cone.rs:108`, `:110`; `src/cylinder.rs:104`, `:106` | 5, proposto pelo agente |
@@ -74,11 +75,11 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 **Librarian (D-23)**
 - Ele mede outro clone, parado em `e38254b`. **Gatilho:** o dia em que a pessoa o levar para um commit novo; essa parte é dela.
 - Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, mesmo sem tocar nos arquivos dele. O passo 2, medido no código final ([relatório](../reports/step-02/stop-3.md), seção 5); o 4, [previsão]. `src/bin/librarian_measure.rs:67`
-- Os `count!()` ficam nas funções que o passo 3 vai acelerar. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
+- Os `count!()` ficam nas funções que o passo 3 vai acelerar; a D-30 diz como mudam. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
 
 **Trava do passo 3 (D-23)**
 - **Atenção ao `cap12`** (a pessoa, 2026-12-31): a base do cubo de vidro tem a cor decidida por arredondamento. Mudar a ordem das contas pode mudar esses pixels, e o passo 3 promete imagem idêntica: se mudarem, é erro grave 3 e parada.
-- Não começa sem medida nova de tempo e de contagem, feita no commit que fechar o passo 2.
+- A medida nova de tempo e de contagem, em `e2309d3`, **foi feita** em 2026-12-31: [relatório](../reports/documentation-03/stop-1.md), seção 3.
 - Nenhum número de antes da câmera entra na comparação de performance. A contagem cai 12% na malha 64x64 **por efeito da câmera, não por ganho**.
 
 ## Medidas que valem hoje
@@ -91,11 +92,12 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Linux x86-64, commit `e38254b`: `cap6` com `false` | igual ao `cap6.ppm` versionado, como no Windows | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap7`, `cap9`, `cap10` contra as versionadas | mesma contagem de pixels diferentes do Windows: 52, 18 e 3,1%. Contagem igual não prova pixels iguais | a pessoa, fora daqui; não conferido pelo agente |
 | As 12 cenas da régua, commit `165ff90`: Linux do GitHub, Windows do GitHub e Windows local | os 12 hashes iguais nos três, com os 64 caracteres; imagens abertas e conferidas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125)). Medido na sessão do push da D-17 | CI e agente, 2026-12-29 |
-| Referências da régua, commit `7c84b7f`: Linux e Windows do GitHub | `regua` verde nos dois: as 12 cenas `identica`, com tolerância zero ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894)) | CI, 2026-12-30 |
-| Linux x86-64, Rust 1.98.1, cópia do `7c84b7f` com as duas linhas da spec do passo 2: as 12 cenas e os quatro hashes de teste | as 12 cenas deram os hashes previstos na parte 1 e no total, comparados pelos 12 primeiros caracteres; os quatro hashes dos testes bateram inteiros. **O CI continua sendo a prova** | a pessoa, 2026-12-30, fora daqui; não conferido pelo agente |
-| Portão no GitHub: compilar e medir | Linux 1 min 42 s; Windows 2 min 28 s | CI, 2026-12-30 |
-| Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base nova do passo 2, ainda sem commit; cerca de 57 s | agente, 2026-12-31 |
-| `cena_video` em 2048x1080, 24 threads, Windows | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
+| Referências da régua, commit `e2309d3`, com a câmera nova: Linux e Windows do GitHub | `regua` verde nos dois: as 12 cenas `identica`, com tolerância zero ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52895935407)) | CI, 2026-12-31 |
+| Linux x86-64, Rust 1.98.1, cópia do `7c84b7f` com as duas linhas da spec do passo 2: as 12 cenas e os quatro hashes de teste | as 12 cenas deram os hashes previstos na parte 1 e no total, comparados pelos 12 primeiros caracteres; os quatro hashes dos testes bateram inteiros. O CI confirmou as 12 cenas e os testes em `e2309d3` | a pessoa, 2026-12-30, fora daqui; não conferido pelo agente |
+| Job `regua` inteiro no GitHub | Linux 1 min 53 s; Windows 3 min 42 s | CI, 2026-12-31 |
+| Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base do passo 2, no código do commit `e2309d3`; cerca de 57 s | agente, 2026-12-31 |
+| Tempo de render em `e2309d3`, Ryzen 9 9900X, 24 threads, Windows, mediana de 5 | `librarian_measure` 4K 4249 ms; `cena_video` 1920x1080 7341 ms; `cena_video` 4K 29347 ms | agente, 2026-12-31 |
+| `cena_video` em 2048x1080, 24 threads, Windows, com a câmera antiga | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
 
 ## Dados fora do Git
 Nenhum. Os `.obj` estão versionados.

@@ -1,0 +1,59 @@
+diff --git a/src/camera.rs b/src/camera.rs
+index f75bd0f..c8d1fbd 100644
+--- a/src/camera.rs
++++ b/src/camera.rs
+@@ -1,6 +1,4 @@
+-use std::sync::{Mutex};
+ use std::time::Instant;
+-use itertools::Itertools;
+ use rayon::prelude::*;
+ use crate::canvas::Canvas;
+ use crate::equivalent::Equivalence;
+@@ -93,17 +91,12 @@ impl Camera {
+     }
+ 
+     pub fn render(self, world: World) -> Canvas {
+-        let canvas_mutex = Mutex::new(Canvas::new(self.horizontal_size, self.vertical_size));
+-        (0..self.horizontal_size)
+-            .cartesian_product(0..self.vertical_size)
+-            .par_bridge()
+-            .for_each(|(x, y)| {
+-                let ray = self.ray_from_pixel(x, y);
+-                let color = world.color_at(ray, self.maximum_recursive_depth);
+-                let mut canvas = canvas_mutex.lock().unwrap();
+-                canvas.set_pixel_color(x, y, color);
+-            });
+-        let canvas = canvas_mutex.into_inner().unwrap();
++        let mut canvas = Canvas::new(self.horizontal_size, self.vertical_size);
++        canvas.par_rows_mut().enumerate().for_each(|(y, row)| {
++            for (x, pixel) in row.iter_mut().enumerate() {
++                *pixel = world.color_at(self.ray_from_pixel(x, y), self.maximum_recursive_depth);
++            }
++        });
+         canvas
+     }
+ 
+diff --git a/src/canvas.rs b/src/canvas.rs
+index b1650ff..0bfa35c 100644
+--- a/src/canvas.rs
++++ b/src/canvas.rs
+@@ -1,6 +1,7 @@
+ use crate::color::Color;
+ use std::io::Write;
+ use std::vec::Vec;
++use rayon::prelude::*;
+ 
+ pub struct Canvas {
+     pub width: usize,
+@@ -26,6 +27,11 @@ impl Canvas {
+         self.pixels[index] = color;
+     }
+ 
++    /// As linhas da tela, para serem pintadas em paralelo sem trava.
++    pub fn par_rows_mut(&mut self) -> impl IndexedParallelIterator<Item = &mut [Color]> {
++        self.pixels.par_chunks_mut(self.width.max(1))
++    }
++
+     fn get_pixel_index(&self, x: usize, y: usize) -> usize {
+         y * self.width + x
+     }

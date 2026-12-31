@@ -1,0 +1,88 @@
+diff --git a/src/groups.rs b/src/groups.rs
+index 3eb6155..e435ea5 100644
+--- a/src/groups.rs
++++ b/src/groups.rs
+@@ -85,7 +85,7 @@ impl Groups {
+ 
+     pub fn intersect(&self, ray: Ray) -> Intersections {
+         crate::count!();
+-        let local_ray = ray.set_transform(self.transform.inverse());
++        let local_ray = ray.to_local(self.transform);
+         if !self.local_bounds.intersects(local_ray) {
+             return Intersections::new(vec![]);
+         }
+diff --git a/src/matrix.rs b/src/matrix.rs
+index c1e193f..f558772 100644
+--- a/src/matrix.rs
++++ b/src/matrix.rs
+@@ -78,6 +78,11 @@ impl Matrix<4> {
+         mat4_identity
+     }
+ 
++    /// Vale tambem para -0, que nas contas e igual a 0.
++    pub fn is_identity(&self) -> bool {
++        *self == Self::identity()
++    }
++
+     pub fn transpose(&self) -> Self {
+         let mut mat4: Matrix<4> = Matrix::from([[0.0; 4]; 4]);
+         for row in 0..4 {
+diff --git a/src/object.rs b/src/object.rs
+index 7215653..6b7f514 100644
+--- a/src/object.rs
++++ b/src/object.rs
+@@ -28,14 +28,18 @@ pub trait Intersectable {
+ 
+     fn intersect(&self, original_ray: Ray) -> Intersections {
+         crate::count!();
+-        let local_ray = original_ray.set_transform(self.transform().inverse());
++        let local_ray = original_ray.to_local(self.transform());
+         self.local_intersect(local_ray)
+     }
+ 
+     fn normal_at(&self, point: Tuple) -> Tuple {
+-        let local_point = self.transform().inverse() * point;
+-        let local_normal = self.local_normal_at(local_point);
+-        let mut world_normal = self.transform().inverse().transpose() * local_normal;
++        let transform = self.transform();
++        let mut world_normal = if transform.is_identity() {
++            self.local_normal_at(point)
++        } else {
++            let inverse = transform.inverse();
++            inverse.transpose() * self.local_normal_at(inverse * point)
++        };
+         world_normal.w = 0.;
+         world_normal.normalize()
+     }
+diff --git a/src/patterns.rs b/src/patterns.rs
+index 2513662..4d0b2e9 100644
+--- a/src/patterns.rs
++++ b/src/patterns.rs
+@@ -11,9 +11,8 @@ pub trait Incuse {
+     fn set_pattern_transform(&mut self, transform: Matrix<4>);
+ 
+     fn color_at_object(&self, object: Object, world_point: Tuple) -> Color {
+-        let obj_point = object.transform().inverse() * world_point;
+-        let pattern_point = self.transform().inverse() * obj_point;
+-        self.color_at(pattern_point)
++        let to_local = |t: Matrix<4>, p: Tuple| if t.is_identity() { p } else { t.inverse() * p };
++        self.color_at(to_local(self.transform(), to_local(object.transform(), world_point)))
+     }
+ 
+     fn color_at(&self, point: Tuple) -> Color {
+diff --git a/src/ray.rs b/src/ray.rs
+index 3f99d67..6da32b5 100644
+--- a/src/ray.rs
++++ b/src/ray.rs
+@@ -19,6 +19,11 @@ impl Ray {
+         self.origin + self.direction * t
+     }
+ 
++    /// O raio visto de dentro de quem tem `transform`; com a identidade, o raio e o mesmo.
++    pub fn to_local(self, transform: Matrix<4>) -> Self {
++        if transform.is_identity() { self } else { self.set_transform(transform.inverse()) }
++    }
++
+     pub fn set_transform(self, m: Matrix<4>) -> Self {
+         Ray {
+             origin: m * self.origin,

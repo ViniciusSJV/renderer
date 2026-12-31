@@ -1,0 +1,77 @@
+# Decisões do passo 3
+
+A medição está no [relatório](../../reports/documentation-03/stop-1.md). As mudanças são citadas pelo número da seção 5 dele.
+
+## D-27
+**Entram as sete mudanças, sem a F (dividir linha a linha) e sem a A (parar no acerto mais perto) (a pessoa, 2026-12-31; proposta e recomendação do agente; as condições, da pessoa).**
+- **Condições:** os 10 erros plantados precisam ser pegos por teste ou pela régua antes de qualquer mudança; uma mudança por commit, com os 12 hashes idênticos; se uma não der o ganho previsto, parar e mostrar antes do commit.
+- **Recusadas:** as sete e a A, que rende pouco e é a de maior risco para a imagem; só as quatro pequenas.
+- **Onde entra:** spec do passo 3: P1 a P8, "Previsão do ganho".
+
+## D-28
+**A compilação com LTO entra por último (a pessoa, 2026-12-31; proposta e recomendação do agente; a condição, da pessoa).**
+- **Condição:** o fechamento mostra o tempo com e sem ela, para separar o ganho do código do ganho do compilador.
+- **Recusada:** deixar de fora.
+- **Onde entra:** spec do passo 3: P8 e P9.
+
+## D-29
+**A regra para chamar de ganho é a da seção 7 do relatório (a pessoa, 2026-12-31; proposta e recomendação do agente).**
+- **A regra:** pelo menos 5 rodadas em rodízio, com o antigo repetido como controle; numa das cenas, mediana de 3% ou mais, e mais rápido em todas as rodadas; na `librarian_measure`, 10% ou mais enquanto o controle variar mais que 3%; nenhuma cena piora mais de 3%.
+- **Recusada:** 5% em toda cena.
+- **Onde entra:** spec do passo 3: "Como medir o tempo".
+
+## D-30
+**Autorizado mover um `count!()` e pôr outros nas funções novas (a pessoa, 2026-12-31; proposta e recomendação do agente; as condições, da pessoa).**
+- **Ampliada em 2026-12-31 (a pessoa, ao validar a spec):** são dois contadores movidos, o da caixa e o do triângulo.
+- **Condições:** o antes e o depois contam a mesma coisa, do mesmo jeito; queda que venha de contador movido ou retirado não é ganho e fica escrita à parte.
+- **Recusada:** não tocar.
+- **Onde entra:** spec do passo 3: "Contadores".
+
+## D-31
+**Os dois defeitos ligados ao passo 3 (transform mudado depois de `World::new` e `t` NaN) continuam em "Para acompanhar" (a pessoa, 2026-12-31; proposta e recomendação do agente; a exceção, da pessoa).**
+- **Exceção (da pessoa):** a sombra não pode passar a ignorar `t` NaN em silêncio; o comportamento continua o de hoje, com teste; se custar mais de 3%, parar e mostrar. **Relaxada pela D-34.**
+- **Medido depois:** manter o NaN exatamente como hoje custou 0,4% na `cena_video` e 5,1% na `librarian_measure`.
+- **Recusada:** corrigir os dois em paradas próprias.
+- **Onde entra:** spec do passo 3: "Limites que ficam"; `status.md`.
+
+## D-32
+**O `t` NaN seria conferido uma vez, na montagem do mundo (a pessoa, 2026-12-31; recomendação do agente). Substituída pela D-34.**
+- **Condição (da pessoa):** antes de medir, tentar quebrar a premissa de que objeto válido não gera `t` NaN.
+- **O que se achou:** a premissa é falsa. Um cubo ampliado cerca de 58 mil vezes ou mais gera, com o raio saindo exatamente de um canto; uma esfera na escala 1e200 também.
+- **Onde entra:** `status.md`, "Para acompanhar".
+
+## D-33
+**As inversas que sobram ficam de fora (a pessoa, 2026-12-31; medição do agente, a pedido da pessoa).**
+- **Por quê (da pessoa):** ganham 1,5% na `cena_video`, o mesmo motivo da recusa da A, e guardam um dado que pode envelhecer.
+- **De onde vêm, em 4K** (`librarian_measure` e `cena_video`): a normal em objeto com transform, 14,2 mi e 8,8 mi; o padrão da parede, repetido por luz, 10,0 mi e 15,2 mi.
+- **Para reabrir, se a pessoa quiser** (cópia, imagens idênticas até os bits, contra as sete):
+
+| | `librarian_measure` 4K | `cena_video` 4K | Linhas a mais |
+|---|---:|---:|---:|
+| Uma inversa por acerto | -7,7% | -1,3% | 35 |
+| Reaproveitar as que o mundo guarda | -11,0% | -1,5% | 43 |
+
+- **Onde entra:** spec do passo 3: "Limites que ficam"; `status.md`.
+
+## D-34
+**A sombra só reage ao `t` NaN que aparecer (a pessoa, 2026-12-31). Substitui a D-32 e relaxa a exceção da D-31.**
+- **Por quê (da pessoa):** a condição era rígida demais. Se outro objeto já tapa a luz, o ponto está na sombra, com ou sem um `t` NaN atrás dele.
+- **Condições (da pessoa):**
+  - a sombra para no primeiro acerto válido; `t` NaN que apareça antes disso quebra o programa e nunca vira "sem sombra" em silêncio;
+  - a correção do plano continua; a conferência na montagem sai, inclusive a das malhas, se não for mais necessária; se for, dizer por quê;
+  - testes: NaN sozinho no caminho da luz quebra; NaN atrás de um objeto que tapa a luz dá sombra;
+  - procurar um caso em que a regra dê sombra errada; se achar, parar e mostrar;
+  - anotar em "Para acompanhar" o cubo e a esfera da D-32, sem corrigir neste passo.
+- **O que se achou:** a regra não deu sombra errada em 24 milhões de raios. A conferência das malhas **fica**, por um motivo que não é a regra: pular uma caixa pela distância calaria um vértice NaN e apagaria a sombra de um plano em grupo, cuja caixa já é errada (R6). A dos objetos soltos saiu.
+- **Recusadas:** conferir também o tamanho na montagem (recomendada pelo agente); escrever só o limite; não parar no primeiro acerto quando houver cubo ou esfera.
+- **Onde entra:** spec do passo 3: P5a, P6 e casos 6 a 9; `status.md`.
+
+## D-35
+**A P5 se divide em duas paradas, cada uma com seu commit (a pessoa, 2026-12-31).** P5a: as formas ganham `each_t`, sem mudar o resultado. P5b: a lista única por raio.
+- **Condições (da pessoa):** a P5a não precisa trazer ganho, só não pode piorar mais de 3%; o ganho mínimo da P5 vale para o fim da P5b.
+- **Onde entra:** spec do passo 3: P5a, P5b, "Previsão do ganho", "Como medir o tempo".
+
+## D-36
+**A sombra que para no primeiro acerto supõe que todo objeto tapa a luz por inteiro; o passo 4 revê a regra (a pessoa, 2026-12-31).**
+- **Condição (da pessoa):** se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo.
+- **Onde entra:** `status.md`, "Para acompanhar", ligado ao passo 4; spec do passo 3: "Limites que ficam" e "Riscos".

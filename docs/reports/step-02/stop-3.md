@@ -1,6 +1,6 @@
 # Passo 2, Parada 3: fechamento
 
-**Data:** 2026-12-31. **Estado:** validada em 2026-12-31, sabendo que quase toda a base do cubo de vidro do `cap12` tem a cor em dúvida (3,49% da imagem). O passo só fecha com o CI verde.
+**Data:** 2026-12-31. **Estado:** validada em 2026-12-31, sabendo que quase toda a base do cubo de vidro do `cap12` tem a cor em dúvida (3,49% da imagem). O passo fechou com o CI verde (seção 15).
 **Escopo:** a P3 da [spec](../../plan/spec-02-camera.md). As seções 2 a 8 são da 3a, antes de gravar; as seguintes, da 3b.
 
 Legenda: **[verificado]** li ou executei nesta sessão; **[leitura]** interpretação minha; **[previsão]** escrito antes de medir.
@@ -9,7 +9,7 @@ Legenda: **[verificado]** li ou executei nesta sessão; **[leitura]** interpreta
 - **Seis das 9 imagens continuam com defeito conhecido:** `cap11`, `cap12`, `cap13`, `cap14`, `cap15` e `cena_video` (seção 6). A pessoa aprovou a posição e o tamanho das coisas, não a luz nem a sombra (ViniciusSJV, 2026-12-31).
 - `cap7`, `cap9` e `cap10` ficam sem defeito conhecido. Isso não prova que não haja outro.
 - **O que bateu:** a previsão inteira. 12 hashes, 221 e 22 testes, portão com saída 0, contorno do `cap14` e tabela do Librarian. Depois de gravar, o portão sem previsão deu saída 0, com 12 `identica`.
-- **O passo ainda não está fechado.** Falta o CI verde, depois do push, que é a prova do Linux.
+- **O passo está fechado:** o CI ficou verde depois do push, que é a prova do Linux (seção 15).
 
 ## 2. Ponto de partida
 
@@ -163,7 +163,7 @@ Medido de novo, porque os números da P4 do passo 1 eram com a câmera antiga. C
 | `history.js` com 0 misturados | cumprido no ensaio (seção 9) |
 | Hashes e contagens do Librarian, antes e depois | cumprido (seção 5) |
 | Trava do passo 3 no estado e no plano | cumprido: já estava nos dois |
-| CI verde em Linux e Windows | **falta:** só depois do push |
+| CI verde em Linux e Windows | cumprido (seção 15) |
 
 ## 11. Revisão separada
 Feita por outro agente, que não participou e trabalhou em cópias. **Nenhum achado grave; um médio.** Código e referências não mudaram depois dela, só documentos e a página.
@@ -222,3 +222,8 @@ vidro (R2, R3) e tampa do cone continuam com defeito conhecido.
 A base do cubo de vidro do cap12 tem a cor decidida por arredondamento.
 ```
 Validado pela pessoa, que autorizou também o push do ramo `enki`, sem forçar.
+
+## 15. Commit, push e CI
+- Commit `e2309d3`, com push do ramo `enki`.
+- [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52895935407) nos 6 jobs, em Linux e Windows, em 2026-12-31. A `regua` deu as 12 cenas `identica` nos dois sistemas.
+- `node tools/ruler/history.js` no projeto, depois do commit: 165 commits, 0 misturados.

@@ -1,0 +1,156 @@
+diff --git a/src/groups.rs b/src/groups.rs
+index e435ea5..a26847c 100644
+--- a/src/groups.rs
++++ b/src/groups.rs
+@@ -4,7 +4,7 @@ use std::ops::Index;
+ use crate::matrix::Matrix;
+ use crate::object::{Intersectable, Object};
+ use crate::bounds::Bounds;
+-use crate::intersection::Intersections;
++use crate::intersection::{Hit, Intersections};
+ use crate::ray::Ray;
+ 
+ #[derive(Debug, PartialEq, Clone)]
+@@ -83,6 +83,21 @@ impl Groups {
+         self.local_bounds.transformed(self.transform)
+     }
+ 
++    /// Junta os acertos na ordem da arvore, sem ordenar: quem chama ordena uma vez so.
++    pub fn collect<'a>(&'a self, ray: Ray, hits: &mut Vec<Hit<'a>>) {
++        crate::count!();
++        let local_ray = ray.to_local(self.transform);
++        if !self.local_bounds.intersects(local_ray) {
++            return;
++        }
++        for child in &self.children {
++            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child }));
++        }
++        for subgroup in &self.subgroups {
++            subgroup.collect(local_ray, hits);
++        }
++    }
++
+     pub fn intersect(&self, ray: Ray) -> Intersections {
+         crate::count!();
+         let local_ray = ray.to_local(self.transform);
+diff --git a/src/intersection.rs b/src/intersection.rs
+index 0601b14..4025b65 100644
+--- a/src/intersection.rs
++++ b/src/intersection.rs
+@@ -105,6 +105,41 @@ impl Intersection {
+     }
+ }
+ 
++/// Um acerto que aponta para o objeto, sem copiar.
++#[derive(Clone, Copy)]
++pub struct Hit<'a> {
++    pub t: f64,
++    pub object: &'a Object,
++}
++
++impl<'a> Hit<'a> {
++    fn same(&self, other: &Hit) -> bool {
++        self.t == other.t && self.object == other.object
++    }
++
++    /// O mesmo que Intersection::prepare_computations, com a lista de referencias.
++    pub fn prepare_computations(&self, ray: Ray, hits: &[Hit<'a>]) -> Computations {
++        let mut comps = Computations::from(Intersection::new(self.t, *self.object), ray);
++        let mut containers: Vec<&Object> = vec![];
++        let index = |c: &Vec<&Object>| c.last().map_or(1.0, |o| o.material().reflactive_index);
++        for hit in hits {
++            let found = hit.same(self);
++            if found {
++                comps.n1 = index(&containers);
++            }
++            match containers.iter().position(|o| *o == hit.object) {
++                Some(i) => { containers.remove(i); }
++                None => containers.push(hit.object),
++            }
++            if found {
++                comps.n2 = index(&containers);
++                break;
++            }
++        }
++        comps
++    }
++}
++
+ #[derive(Debug, PartialEq)]
+ pub struct Intersections {
+     pub data: Vec<Intersection>
+diff --git a/src/object.rs b/src/object.rs
+index a67b0a9..7c34c56 100644
+--- a/src/object.rs
++++ b/src/object.rs
+@@ -34,6 +34,11 @@ pub trait Intersectable {
+         self.local_intersect(local_ray)
+     }
+ 
++    fn intersect_t<F: FnMut(f64)>(&self, original_ray: Ray, emit: &mut F) {
++        crate::count!();
++        self.each_t(original_ray.to_local(self.transform()), emit)
++    }
++
+     fn normal_at(&self, point: Tuple) -> Tuple {
+         let transform = self.transform();
+         let mut world_normal = if transform.is_identity() {
+diff --git a/src/world.rs b/src/world.rs
+index 2a661a1..b6cabd9 100644
+--- a/src/world.rs
++++ b/src/world.rs
+@@ -1,6 +1,6 @@
+ use crate::color::Color;
+ use crate::equivalent::Equivalence;
+-use crate::intersection::{Computations, Intersections};
++use crate::intersection::{Computations, Hit, Intersections};
+ use crate::lights::Light;
+ use crate::object::{Intersectable, Object};
+ use crate::ray::Ray;
+@@ -42,6 +42,21 @@ impl World {
+         Intersections::new(xs)
+     }
+ 
++    /// Todos os acertos, em ordem. A ordenacao e estavel: empate fica na ordem dos objetos do mundo.
++    fn trace(&self, ray: Ray) -> Vec<Hit<'_>> {
++        let mut hits = vec![];
++        let cached = self.inverses.len() == self.objects.len();
++        for (i, object) in self.objects.iter().enumerate() {
++            let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
++            object.each_t(ray.set_transform(inverse), &mut |t| hits.push(Hit { t, object }));
++        }
++        for group in self.groups.iter() {
++            group.collect(ray, &mut hits);
++        }
++        hits.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
++        hits
++    }
++
+     pub fn shade_hit(&self, comps: Computations, remaining: u8) -> Color {
+         crate::count!();
+         let mut surface = Color::black();
+@@ -98,9 +113,7 @@ impl World {
+         let direction = shadow_vector.normalize();
+ 
+         let shadow_ray  = Ray::new(point, direction);
+-        let intersections = self.intersect_world(shadow_ray);
+-
+-        if let Some(hit) = intersections.hit() {
++        if let Some(hit) = self.trace(shadow_ray).iter().find(|h| h.t > 0.) {
+             if hit.t < distance {
+                 return true;
+             }
+@@ -110,10 +123,9 @@ impl World {
+ 
+     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {
+         crate::count!();
+-        let xs = self.intersect_world(ray);
+-        if xs.hit() != None {
+-            let hit = xs.hit().unwrap();
+-            let comps = hit.prepare_computations(ray, &xs);
++        let hits = self.trace(ray);
++        if let Some(hit) = hits.iter().find(|h| h.t > 0.) {
++            let comps = hit.prepare_computations(ray, &hits);
+             self.shade_hit(comps, remaining)
+         } else {
+             Color::black()

@@ -1,0 +1,420 @@
+diff --git a/src/cone.rs b/src/cone.rs
+index 9c5e069..4942e0b 100644
+--- a/src/cone.rs
++++ b/src/cone.rs
+@@ -30,31 +30,8 @@ impl Cone {
+         (x.powi(2) + z.powi(2)) <= y.abs()
+     }
+ 
+-    fn intersect_caps(&self, ray: Ray, xs: &mut Intersections) {
+-        if !self.closed || ray.direction.y.equivalent(0.) {
+-            return;
+-        }
+-
+-        let mut t = (self.minimum - ray.origin.y) / ray.direction.y;
+-        if self.check_cap(ray, t) {
+-            xs.data.push(Intersection::new(t, Object::from(*self)));
+-        }
+-
+-        t = (self.maximum - ray.origin.y) / ray.direction.y;
+-        if self.check_cap(ray, t) {
+-            xs.data.push(Intersection::new(t, Object::from(*self)));
+-        }
+-    }
+-}
+-
+-impl Default for Cone {
+-    fn default() -> Self {
+-        Cone::new(Tuple::point(0., 0., 0.))
+-    }
+-}
+-
+-impl Intersectable for Cone {
+-    fn local_intersect(&self, local_ray: Ray) -> Intersections {
++    /// Os acertos na lateral. Devolve se as tampas ainda devem ser testadas.
++    fn each_side<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) -> bool {
+ 
+         let a = local_ray.direction.x * local_ray.direction.x - local_ray.direction.y * local_ray.direction.y +
+             local_ray.direction.z * local_ray.direction.z;
+@@ -64,20 +41,18 @@ impl Intersectable for Cone {
+ 
+         let c = local_ray.origin.x * local_ray.origin.x - local_ray.origin.y * local_ray.origin.y + local_ray.origin.z * local_ray.origin.z;
+ 
+-        let mut xs: Vec<Intersection> = vec![];
+-
+         if a.equivalent(0.) {
+             if b.equivalent(0.) {
+-                return Intersections::new(vec![]);
++                return false;
+             }
+             let t = -c / (2. * b);
+-            xs.push(Intersection::new(t, Object::from(*self)));
++            emit(t);
+         }
+ 
+         let disc = b.powi(2) - 4. * a * c;
+ 
+         if disc < 0. {
+-            return Intersections::new(xs);
++            return false;
+         }
+ 
+         let mut t0 = (-b - disc.sqrt()) / (2. * a);
+@@ -89,19 +64,56 @@ impl Intersectable for Cone {
+ 
+         let y0 = local_ray.origin.y + t0 * local_ray.direction.y;
+         if self.minimum < y0 && y0 < self.maximum {
+-            xs.push(Intersection::new(t0, Object::from(*self)));
++            emit(t0);
+         }
+ 
+         let y1 = local_ray.origin.y + t1 * local_ray.direction.y;
+         if self.minimum < y1 && y1 < self.maximum {
+-            xs.push(Intersection::new(t1, Object::from(*self)));
++            emit(t1);
++        }
++        true
++    }
++
++    fn intersect_caps<F: FnMut(f64)>(&self, ray: Ray, emit: &mut F) {
++        if !self.closed || ray.direction.y.equivalent(0.) {
++            return;
++        }
++
++        let mut t = (self.minimum - ray.origin.y) / ray.direction.y;
++        if self.check_cap(ray, t) {
++            emit(t);
+         }
+ 
++        t = (self.maximum - ray.origin.y) / ray.direction.y;
++        if self.check_cap(ray, t) {
++            emit(t);
++        }
++    }
++}
++
++impl Default for Cone {
++    fn default() -> Self {
++        Cone::new(Tuple::point(0., 0., 0.))
++    }
++}
++
++impl Intersectable for Cone {
++    fn local_intersect(&self, local_ray: Ray) -> Intersections {
++        let mut xs = vec![];
++        let caps = self.each_side(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
+         let mut intersections = Intersections::new(xs);
+-        self.intersect_caps(local_ray, &mut intersections);
++        if caps {
++            self.intersect_caps(local_ray, &mut |t| intersections.data.push(Intersection::new(t, Object::from(*self))));
++        }
+         intersections
+     }
+ 
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
++        if self.each_side(local_ray, emit) {
++            self.intersect_caps(local_ray, emit);
++        }
++    }
++
+     fn local_normal_at(&self, local_point: Tuple) -> Tuple {
+         let dist = local_point.x.powi(2) + local_point.z.powi(2);
+ 
+diff --git a/src/cube.rs b/src/cube.rs
+index 6f29308..9860985 100644
+--- a/src/cube.rs
++++ b/src/cube.rs
+@@ -50,23 +50,27 @@ impl Default for Cube {
+ 
+ impl Intersectable for Cube {
+     fn local_intersect(&self, local_ray: Ray) -> Intersections {
++        let mut xs = vec![];
++        self.each_t(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
++        Intersections::new(xs)
++    }
++
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+         let (xt_min, xt_max) = self.check_axis(local_ray.origin.x, local_ray.direction.x, self.radius.x);
+         let (yt_min, yt_max) = self.check_axis(local_ray.origin.y, local_ray.direction.y, self.radius.y);
+         let (zt_min, zt_max) = self.check_axis(local_ray.origin.z, local_ray.direction.z, self.radius.z);
+ 
+-        let arr_min = vec![xt_min, yt_min, zt_min];
+-        let arr_max = vec![xt_max, yt_max, zt_max];
++        let arr_min = [xt_min, yt_min, zt_min];
++        let arr_max = [xt_max, yt_max, zt_max];
+         let tmin = arr_min.iter().fold(0.0/0.0, |m, v| v.max(m));
+         let tmax = arr_max.iter().fold(0.0/0.0, |m, v| v.min(m));
+ 
+         if tmin > tmax {
+-            return Intersections::new(vec![])
++            return;
+         }
+ 
+-        Intersections::new(vec![
+-            Intersection::new(tmin, Object::from(*self)),
+-            Intersection::new(tmax, Object::from(*self))
+-        ])
++        emit(tmin);
++        emit(tmax);
+     }
+ 
+     fn local_normal_at(&self, local_point: Tuple) -> Tuple {
+diff --git a/src/cylinder.rs b/src/cylinder.rs
+index 67ba31a..ed323d6 100644
+--- a/src/cylinder.rs
++++ b/src/cylinder.rs
+@@ -29,37 +29,12 @@ impl Cylinder {
+         (x.powi(2) + z.powi(2)) <= 1.
+     }
+ 
+-    fn intersect_caps(&self, ray: Ray, xs: &mut Intersections) {
+-        if !self.closed || ray.direction.y.equivalent(0.) {
+-            return;
+-        }
+-
+-        let mut t = (self.minimum - ray.origin.y) / ray.direction.y;
+-        if self.check_cap(ray, t) {
+-            xs.data.push(Intersection::new(t, Object::from(*self)));
+-        }
+-
+-        t = (self.maximum - ray.origin.y) / ray.direction.y;
+-        if self.check_cap(ray, t) {
+-            xs.data.push(Intersection::new(t, Object::from(*self)));
+-        }
+-    }
+-}
+-
+-impl Default for Cylinder {
+-    fn default() -> Self {
+-        Cylinder::new(Tuple::point(0., 0., 0.))
+-    }
+-}
+-
+-impl Intersectable for Cylinder {
+-    fn local_intersect(&self, local_ray: Ray) -> Intersections {
++    /// Os acertos na lateral. Devolve se as tampas ainda devem ser testadas.
++    fn each_side<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) -> bool {
+         let a = local_ray.direction.x.powi(2) + local_ray.direction.z.powi(2);
+ 
+         if a.equivalent(0.) {
+-            let mut intersections = Intersections::new(vec![]);
+-            self.intersect_caps(local_ray, &mut intersections);
+-            return intersections;
++            return true;
+         }
+ 
+         let b = 2. * local_ray.origin.x * local_ray.direction.x +
+@@ -70,7 +45,7 @@ impl Intersectable for Cylinder {
+         let disc = b.powi(2) - 4. * a * c;
+ 
+         if disc < 0. {
+-            return Intersections::new(vec![]);
++            return false;
+         }
+ 
+         let mut t0 = (-b - disc.sqrt()) / (2. * a);
+@@ -80,24 +55,58 @@ impl Intersectable for Cylinder {
+             swap(&mut t0, &mut t1);
+         }
+ 
+-        let mut xs: Vec<Intersection> = vec![];
+-
+         let y0 = local_ray.origin.y + t0 * local_ray.direction.y;
+         if self.minimum < y0 && y0 < self.maximum {
+-            xs.push(Intersection::new(t0, Object::from(*self)))
++            emit(t0)
+         }
+ 
+         let y1 = local_ray.origin.y + t1 * local_ray.direction.y;
+         if self.minimum < y1 && y1 < self.maximum {
+-            xs.push(Intersection::new(t1, Object::from(*self)))
++            emit(t1)
+         }
++        true
++    }
+ 
+-        let mut intersections = Intersections::new(xs);
++    fn intersect_caps<F: FnMut(f64)>(&self, ray: Ray, emit: &mut F) {
++        if !self.closed || ray.direction.y.equivalent(0.) {
++            return;
++        }
+ 
+-        self.intersect_caps(local_ray, &mut intersections);
++        let mut t = (self.minimum - ray.origin.y) / ray.direction.y;
++        if self.check_cap(ray, t) {
++            emit(t);
++        }
++
++        t = (self.maximum - ray.origin.y) / ray.direction.y;
++        if self.check_cap(ray, t) {
++            emit(t);
++        }
++    }
++}
++
++impl Default for Cylinder {
++    fn default() -> Self {
++        Cylinder::new(Tuple::point(0., 0., 0.))
++    }
++}
++
++impl Intersectable for Cylinder {
++    fn local_intersect(&self, local_ray: Ray) -> Intersections {
++        let mut xs = vec![];
++        let caps = self.each_side(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
++        let mut intersections = Intersections::new(xs);
++        if caps {
++            self.intersect_caps(local_ray, &mut |t| intersections.data.push(Intersection::new(t, Object::from(*self))));
++        }
+         intersections
+     }
+ 
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
++        if self.each_side(local_ray, emit) {
++            self.intersect_caps(local_ray, emit);
++        }
++    }
++
+     fn local_normal_at(&self, local_point: Tuple) -> Tuple {
+         let dist = local_point.x.powi(2) + local_point.z.powi(2);
+ 
+diff --git a/src/object.rs b/src/object.rs
+index 6b7f514..a67b0a9 100644
+--- a/src/object.rs
++++ b/src/object.rs
+@@ -13,6 +13,8 @@ use crate::tuple::Tuple;
+ 
+ pub trait Intersectable {
+     fn local_intersect(&self, local_ray: Ray) -> Intersections;
++    /// Cada `t` em que o raio toca a forma, sem lista nem copia do objeto.
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F);
+     fn local_normal_at(&self, world_point: Tuple) -> Tuple;
+     fn material(&self) -> Material;
+     fn transform(&self) -> Matrix<4>;
+@@ -103,6 +105,17 @@ impl Intersectable for Object {
+         }
+     }
+ 
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
++        match *self {
++            Object::Sphere(ref sphere) => sphere.each_t(local_ray, emit),
++            Object::Plane(ref plane) => plane.each_t(local_ray, emit),
++            Object::Cube(ref cube) => cube.each_t(local_ray, emit),
++            Object::Cylinder(ref cylinder) => cylinder.each_t(local_ray, emit),
++            Object::Cone(ref cone) => cone.each_t(local_ray, emit),
++            Object::Triangle(ref triangle) => triangle.each_t(local_ray, emit),
++        }
++    }
++
+     fn local_normal_at(&self, point: Tuple) -> Tuple {
+         match *self {
+             Object::Sphere(ref sphere) => sphere.local_normal_at(point),
+diff --git a/src/plane.rs b/src/plane.rs
+index ed23676..0df3972 100644
+--- a/src/plane.rs
++++ b/src/plane.rs
+@@ -25,13 +25,14 @@ impl Default for Plane {
+ 
+ impl Intersectable for Plane {
+     fn local_intersect(&self, local_ray: Ray) -> Intersections {
+-        if local_ray.direction.y.abs() < EPSILON {
+-            Intersections::new(vec![])
+-        } else {
+-            let t = -local_ray.origin.y / local_ray.direction.y;
+-            Intersections::new(vec![
+-                Intersection::new(t,  Object::from(*self))
+-            ])
++        let mut xs = vec![];
++        self.each_t(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
++        Intersections::new(xs)
++    }
++
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
++        if !(local_ray.direction.y.abs() < EPSILON) {
++            emit(-local_ray.origin.y / local_ray.direction.y);
+         }
+     }
+ 
+diff --git a/src/sphere.rs b/src/sphere.rs
+index 64ac5b6..8e90b8e 100644
+--- a/src/sphere.rs
++++ b/src/sphere.rs
+@@ -30,6 +30,12 @@ impl Default for Sphere {
+ 
+ impl Intersectable for Sphere {
+     fn local_intersect(&self, local_ray: Ray) -> Intersections {
++        let mut xs = vec![];
++        self.each_t(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
++        Intersections::new(xs)
++    }
++
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+         let sphere_to_ray = local_ray.origin - self.origin;
+         let a = local_ray.direction.dot(local_ray.direction);
+         let b = 2. * local_ray.direction.dot(sphere_to_ray);
+@@ -38,14 +44,11 @@ impl Intersectable for Sphere {
+         let discriminant = b.powi(2) - 4. * a * c;
+ 
+         if discriminant < 0. {
+-            Intersections::new(vec![])
+         } else {
+             let t1 = (-b - discriminant.sqrt()) / (2. * a);
+             let t2 = (-b + discriminant.sqrt()) / (2. * a);
+-            Intersections::new(vec![
+-                Intersection::new(t1, Object::from(*self)),
+-                Intersection::new(t2, Object::from(*self))
+-            ])
++            emit(t1);
++            emit(t2);
+         }
+     }
+ 
+diff --git a/src/triangle.rs b/src/triangle.rs
+index 5157951..46a0f22 100644
+--- a/src/triangle.rs
++++ b/src/triangle.rs
+@@ -36,12 +36,18 @@ impl Triangle {
+ 
+ impl Intersectable for Triangle {
+     fn local_intersect(&self, local_ray: Ray) -> Intersections {
++        let mut xs = vec![];
++        self.each_t(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
++        Intersections::new(xs)
++    }
++
++    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+         crate::count!();
+         let dir_cross_e2 = local_ray.direction.cross(self.e2);
+         let det = self.e1.dot(dir_cross_e2);
+ 
+         if det.abs() < EPSILON {
+-            return  Intersections::new(vec![]);
++            return;
+         }
+ 
+         let f = 1.0 / det;
+@@ -50,21 +56,17 @@ impl Intersectable for Triangle {
+         let u = f * p1_to_origin.dot(dir_cross_e2);
+ 
+         if u < 0. || u > 1. {
+-            return  Intersections::new(vec![]);
++            return;
+         }
+ 
+         let origin_cross_e1 = p1_to_origin.cross(self.e1);
+         let v = f * local_ray.direction.dot(origin_cross_e1);
+ 
+         if v < 0. || (u + v) > 1. {
+-            return  Intersections::new(vec![]);
++            return;
+         }
+ 
+-        let t = f * self.e2.dot(origin_cross_e1);
+-
+-        Intersections::new(vec![
+-            Intersection::new(t, Object::from(*self))
+-        ])
++        emit(f * self.e2.dot(origin_cross_e1));
+     }
+ 
+     fn local_normal_at(&self, local_point: Tuple) -> Tuple {

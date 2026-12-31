@@ -1,0 +1,15 @@
+diff --git a/src/world.rs b/src/world.rs
+index 1147558..2a661a1 100644
+--- a/src/world.rs
++++ b/src/world.rs
+@@ -46,7 +46,9 @@ impl World {
+         crate::count!();
+         let mut surface = Color::black();
+         for &light in self.lights.iter() {
+-            let shadowed = self.is_shadowed(comps.over_point, light);
++            // Luz atras da superficie: lighting() so devolve o ambiente, com ou sem sombra.
++            let behind = (light.position - comps.over_point).normalize().dot(comps.normal_v) < 0.;
++            let shadowed = behind || self.is_shadowed(comps.over_point, light);
+             let color = comps.object.material().lighting(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, shadowed);
+             surface = surface + color;
+         }

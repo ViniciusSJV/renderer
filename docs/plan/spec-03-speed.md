@@ -1,0 +1,289 @@
+# Spec do passo 3: performance
+
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36).
+**Tamanho:** completo, porque toca o caminho de toda imagem.
+
+**Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
+
+## Objetivo
+Renderizar mais rápido, com a imagem idêntica.
+
+**Não faz:** não corrige vidro, formas, caixas nem o granulado do `cap12`; não grava referência; não muda `caps/`; não acelera a leitura das malhas nem o PNG.
+
+## Decisões que cumpre
+- **D-4, D-7:** a imagem não muda para ganhar velocidade; tolerância zero.
+- **D-16, D-23:** a medida anota o Rust; nenhum número de antes da câmera entra.
+- **D-27:** as sete mudanças, uma por commit, com os erros plantados pegos antes.
+- **D-28:** a compilação por último, com tempo com e sem ela.
+- **D-29:** a regra do que é ganho.
+- **D-30:** contadores: a mesma coisa, contada do mesmo jeito.
+- **D-31, D-34:** defeitos antigos ficam; a sombra só reage ao NaN que aparecer.
+- **D-33:** as inversas que sobram ficam de fora.
+- **D-35:** a P5 em duas paradas, P5a e P5b.
+- **D-36:** a regra da sombra supõe objeto opaco; o passo 4 a revê e mede o tempo de novo.
+
+## Dependências
+Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
+
+## O que muda
+Cada item é um commit. **As contas marcadas "exatamente assim" não podem ser reescritas:** outra ordem muda o `cap12`.
+
+### P1. Os testes que faltam
+`tests/speed_guard.rs`, com 7 testes. Nenhuma linha de `src/` muda.
+
+### P2. Pintar sem trava
+Hoje cada pixel trava a tela inteira. `src/camera.rs:96-107`, `src/canvas.rs`
+Cada thread recebe linhas da tela e pinta nelas. Sem `with_max_len` (é a F, recusada).
+
+### P3. Não inverter a identidade
+`src/object.rs:31`, `:36`, `:38`; `src/groups.rs:88`; `src/patterns.rs`, `color_at_object`; `src/ray.rs`; `src/matrix.rs`
+Quando o transform é a identidade, o raio, o ponto e a normal passam direto, sem inverter nem multiplicar.
+
+### P4. Não lançar raio de sombra com a luz atrás da superfície
+`src/world.rs:49`. Exatamente assim, porque é a conta de `src/materials.rs:56` e `:64`:
+```rust
+let behind = (light.position - comps.over_point).normalize().dot(comps.normal_v) < 0.;
+let shadowed = behind || self.is_shadowed(comps.over_point, light);
+```
+
+### P5a. As formas entregam cada `t`, sem mudar o resultado
+As seis formas e `src/object.rs`. O render ainda não usa nada disto.
+- Cada forma ganha `each_t`, que entrega cada `t` sem criar lista nem copiar o objeto. A conta sai de `local_intersect` sem mudar, e `local_intersect` passa a usá-la.
+- **`local_intersect` devolve a mesma lista de hoje, na mesma ordem.** No cone e no cilindro fechados, as tampas entram depois de a lateral ser ordenada, e só quando a conta da lateral chega ao fim. Por isso a lateral fica em `each_side`, que diz se as tampas ainda devem ser testadas.
+- **O plano entrega o NaN, como hoje:** `if !(direcao.abs() < EPSILON)`, e não `>= EPSILON`.
+
+### P5b. Uma lista só por raio, apontando para o objeto
+`src/object.rs`, `src/groups.rs`, `src/intersection.rs`, `src/world.rs`
+- Um acerto novo, `Hit`, guarda `t` e a referência ao objeto. O mundo junta todos na ordem dos objetos e dos grupos, e ordena **uma vez, com ordenação estável** (`sort_by`).
+- **A ordem no empate:** ganha o primeiro do mundo, como hoje.
+- O caminho antigo (`intersect_world`, `Groups::intersect`) fica: os testes do livro o usam, e ele é o gabarito do novo.
+
+### P6. A sombra para no primeiro acerto
+`src/world.rs:92-107`, `src/groups.rs`, `src/bounds.rs`
+- Basta um acerto válido entre o ponto e a luz, em qualquer ordem.
+- `t` NaN antes de um acerto válido quebra, com a mensagem `t NaN no raio de sombra`.
+- **Caixa inteira depois da luz ou atrás do ponto é pulada, com folga de `1e-6 * (1 + distância)`, só quando a malha é de triângulos com números válidos.** Isso é conferido uma vez, quando a malha é montada. Nas outras, vale só o teste de caixa de hoje.
+
+**Por que a conferência das malhas fica (D-34):** sem ela, pular a caixa
+1. calaria um vértice NaN, porque a caixa pode ficar no lugar errado;
+2. apagaria, com números válidos, a sombra de um plano em grupo, porque a caixa dele já é errada (R6).
+
+### P7. Inversa sem conta repetida
+`src/matrix.rs:193-206`. As mesmas contas de `cofactor()` e `determinant()`, na mesma ordem, cada uma feita uma vez. O corpo é o de [p7.diff](../reports/documentation-03/prototype/p7.diff), exatamente assim. **A divisão por `determinant` não vira multiplicação por `1/determinant`:** isso muda 8635 pixels do `cap12`.
+
+### P8. Compilação
+```toml
+[profile.release]
+lto = "fat"
+codegen-units = 1
+```
+Vale também para quem compila os programas do Librarian num commit que tenha isto.
+
+**Comentários no código** (D-11): em P3, P4, P5a, P5b, P6 e P7, o que é, o porquê e a origem, como `Passo 3 (D-34): ...`. O protótipo ainda não os tem com a origem.
+
+## O que não muda
+- As 12 imagens, as referências e `tools/ruler-baseline.json`, salvo a impressão das fontes no fechamento, se a pessoa autorizar.
+- O resultado das funções públicas de hoje, com **uma exceção**, a de `t` NaN na sombra (D-34), na tabela abaixo.
+- `caps/`, `README.md`, imagens da raiz, `.obj`, `Cargo.lock`, `.github/`, `tools/`.
+- **Congelados:** `ai/`, `librarian.json`, `src/bin/librarian_measure*.rs`, `src/count.rs`, as três regras do `.gitattributes`, `src/scene.rs`, `.idea/`, `renderer.iml`. Os `count!()` só mudam como na D-30.
+
+| `t` NaN no raio de sombra | Hoje | Depois da P6 |
+|---|---|---|
+| há outro acerto na lista e nada tapa a luz | quebra | quebra |
+| é o único acerto do raio | "sem sombra", calado | **quebra** |
+| um objeto válido, visto antes, tapa a luz | quebra | **sombra** |
+
+## Previsão das imagens
+**As 12 cenas saem `identica` em todas as paradas.** Os hashes são os de `refs.json`. O portão roda **sem previsão**: qualquer `diferente` reprova e é erro grave 3.
+
+Nas cópias, cada etapa deu os 12 hashes, e também os mesmos bits de cor antes do arredondamento, em 15 cenas. O conjunto final passou no portão oficial, num clone. [verificado] No projeto, isso é [previsão].
+
+## Previsão do ganho
+[previsão], medida em cópias: mediana da diferença contra a parada anterior, 5 rodadas em rodízio. Entre parênteses, a pior e a melhor rodada. Valores brutos: [times.json](../reports/documentation-03/times.json), blocos 3 (P2 a P5) e 4 (P6 a P8). A P5 foi medida inteira, antes da divisão.
+
+| Parada | `cena_video` 1920x1080 | `librarian_measure` 3840x2160 | Abaixo disto, parar e mostrar |
+|---|---:|---:|---|
+| P2 | **+1,5%** (+1,9 a +0,8) | -48% (-42 a -50) | `librarian_measure` -40%; `cena_video` até +3% |
+| P3 | -73% (-73 a -74) | -19% (-8 a -24) | `cena_video` -70% |
+| P4 | -16% (-15 a -18) | -3% (+3 a -8), dentro da variação | `cena_video` -13% |
+| P5a | não medida | não medida | piorar mais de 3% em qualquer uma |
+| P5b, contra a **P4** | -39% (-36 a -40) | -53% (-52 a -55) | -34% e -48% |
+| P6 | -21% (-12 a -21) | -13% (-13 a -14) | -17% e -10% |
+| P7 | -6% (-6 a -16) | -24% (-22 a -25) | `librarian_measure` -20% |
+| P8 | -14% (-14 a -15) | -14% (-13 a -15) | -11% e -11% |
+
+A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ganho exato varia. Proposta do agente, validada pela pessoa. Vale também a regra da D-29, menos na P5a, que não precisa trazer ganho (D-35). **A P2 piora um pouco a `cena_video`;** está dentro da regra.
+
+**No fechamento (P9):**
+
+| Cena | `e2309d3` | Só o código (até a P7) | Com a compilação (P8) | Vezes |
+|---|---:|---:|---:|---:|
+| `cena_video` 1920x1080 | 7324 ms | 763 ms | 652 ms | 11 |
+| `cena_video` 3840x2160 | 29386 ms | 2942 ms | 2508 ms | 12 |
+| `librarian_measure` 3840x2160 | 4201 ms | 540 ms | 467 ms | 9 |
+
+## Como medir o tempo
+- Máquina e Rust da medição: Ryzen 9 9900X, 24 threads, Windows 11, Rust 1.98.1. Em outra, os números não se comparam.
+- Em cada parada de P2 a P8: a parada anterior, ela mesma repetida (controle) e a nova, em rodízio com a ordem invertida a cada rodada; 5 rodadas; as duas cenas da tabela. Uma medida por vez, sem outra coisa rodando.
+- **Na P5b,** o antigo do rodízio é a P4, porque o piso vale para a P5 inteira. A P5a entra junto, só para mostrar a parte de cada uma.
+- **Na P5a,** a `librarian_measure` antiga já variou até 9,9% contra ela mesma. Se a mediana dela passar de +3% e o controle variar mais que isso, repetir o bloco antes de concluir; se continuar, parar e mostrar.
+- Conta o `render_ms` que o programa imprime; o tempo total vai ao lado. O PNG de cada rodada tem de ser igual ao da parada anterior.
+- **Com gravação de vídeo:** o agente escreve "PAUSE A GRAVAÇÃO" e espera "pausada"; ao fim, "PODE GRAVAR".
+- O roteiro é descartável e fica fora do repositório.
+
+## Contadores (D-30)
+**O que muda de lugar**
+- `Bounds::intersects`: vai para a função que faz a mesma conta e também devolve o trecho do raio (P6).
+- `Triangle::local_intersect`: acompanha a conta para `each_t` (P5a). **É um segundo contador movido; a D-30 falava em um.** A pessoa autorizou os dois ao validar esta spec.
+
+**O que entra:** `Groups::collect` e `Intersectable::intersect_t` (P5b), `Groups::any` (P6). Nenhum é retirado.
+
+**Como comparar:** "grupo" é a soma de `Groups::intersect`, `collect` e `any`; "objeto em grupo", a de `intersect` e `intersect_t`. Cada raio passa por um só deles, então a soma conta o mesmo que hoje.
+
+**Malha 64x64 do `librarian.json`** [previsão, medida em cópia]
+
+| | Hoje | P2 | P3 | P4 | P5a, P5b | P6 | P7, P8 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Inversas | 527966 | 527966 | 26870 | 25856 | 25856 | 25276 | 25276 |
+| Grupos | 321274 | 321274 | 321274 | 280884 | 280884 | 236693 | 236693 |
+| Caixas | 321274 | 321274 | 321274 | 280884 | 280884 | 236693 | 236693 |
+| Objetos em grupo | 186522 | 186522 | 186522 | 160085 | 160085 | 127230 | 127230 |
+| Triângulos | 186522 | 186522 | 186522 | 160085 | 160085 | 127230 | 127230 |
+| `is_shadowed` | 5694 | 5694 | 5694 | 5187 | 5187 | 5187 | 5187 |
+| `shade_hit` | 5694 | 5694 | 5694 | 5694 | 5694 | 5694 | 5694 |
+| `color_at` | 5853 | 5853 | 5853 | 5853 | 5853 | 5853 | 5853 |
+
+- **Nenhuma queda da tabela vem de contador movido ou retirado.** A P5a move um, a P5b cria dois, e nenhuma muda número nenhum: é a prova.
+- **A P7 não reduz a contagem:** cada inversa fica mais barata, e o ganho aparece só no tempo.
+- **Em 4K, no fim:** inversas de 2810 para 24 milhões na `cena_video` e de 87 para 24 na `librarian_measure`; triângulos de 980 para 512 milhões na `cena_video`.
+
+## Casos perigosos e testes
+Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed_guard.rs) (P1) e [shadow_nan.rs](../reports/documentation-03/prototype/shadow_nan.rs) (P6).
+
+| # | Caso | O que o teste confere | Commit |
+|---|---|---|---|
+| 1 | Malha no mundo, com transform | cor; sombra com a malha antes da luz, quase nela, depois dela e atrás do ponto | P1 |
+| 2 | Sombra de malha com vários níveis de caixa | 2000 raios contra testar cada um dos 150 triângulos | P1 |
+| 3 | Dois objetos com o mesmo `t` | ganha o primeiro do mundo, nas duas ordens | P1 |
+| 4 | Inversa no último bit | bits iguais a `cofactor()` dividido por `determinant()`, em até 500 matrizes | P1 |
+| 5 | Triângulo suave e `load_bvh_smooth` | a normal nos vértices e no meio de um lado, e com transform | P1 |
+| 6 | `t` NaN sem nada tapando a luz | quebra: esfera, plano, malha com transform NaN, vértice NaN, e vértice NaN numa caixa depois da luz | P1 |
+| 7 | Plano em grupo (R6) | faz sombra mesmo cortado antes da caixa dele | P1 |
+| 8 | `t` NaN sozinho no caminho da luz | quebra: plano e triângulo | P6 |
+| 9 | `t` NaN atrás de quem tapa a luz | sombra: objeto solto, malha, e na mesma malha | P6 |
+
+**Contagem:** hoje 221; da P1 à P5b, 228; da P6 em diante, 230.
+
+**Os 10 erros plantados, no código de hoje com os testes da P1** [verificado, em cópias]
+
+| Erro | Quem pega |
+|---|---|
+| Empate com a ordem trocada | caso 3 |
+| Transform do grupo ignorado | casos 1, 2 e 6 |
+| Grupos não fazem sombra | casos 1, 2, 6 e 7 |
+| Malha atrás da lâmpada faz sombra | casos 1 e 2, e 3 testes antigos |
+| Luz atrás da superfície com o limite errado | 2 testes antigos |
+| Normal suave trocada | caso 5 |
+| Inversa diferente no último bit | caso 4 |
+| Inversa guardada usada fora de hora | 6 testes antigos |
+| Sombra cortada pela metade | casos 1, 2 e 7 |
+| Grupos do mundo ignorados | casos 1, 2, 6 e 7 |
+
+No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando o NaN, pular qualquer caixa) também são pegos.
+
+**A P5a não muda o resultado:** [local_same.rs](../reports/documentation-03/prototype/local_same.rs) resume num hash tudo o que `local_intersect` devolve, na ordem, em 1 milhão de raios por caso: as seis formas, com cone e cilindro abertos e fechados, números enormes e NaN. O hash da P5a tem de ser o da P4. No ensaio, foi. [verificado, em cópias] **Os 228 testes não bastam:** eles deixaram passar uma versão da P5a que testava as tampas do cone fora de hora, e esta comparação a pegou. Roda na P5a, em cópia, e não entra no repositório como teste.
+
+**A caça da sombra errada:** [shadow_hunt.rs](../reports/documentation-03/prototype/shadow_hunt.rs) compara a sombra nova com a lista antiga em mundos sorteados, com números inválidos e escalas enormes. Em 660 mil mundos e 24 milhões de raios: 0 resposta diferente, 0 NaN calado, 0 quebra nova sem NaN. Roda de novo na P6, em cópia, e não entra no repositório como teste.
+
+## Limites que ficam
+- **A sombra que para no primeiro acerto supõe que todo objeto tapa a luz por inteiro** (D-36). Se o vidro deixar passar luz, no passo 4, essa regra muda, e o tempo final é medido de novo.
+- **Cubo ampliado cerca de 58 mil vezes ou mais, e esfera na escala 1e200, podem gerar `t` NaN** com números válidos. `src/cube.rs:33` "Para acompanhar", sem passo.
+- **Transform mudado depois de `World::new` continua ignorado** (D-31). A conferência da malha também é feita uma vez: trocar os triângulos de um grupo depois de montado não a refaz.
+- **`t` NaN fora da sombra** continua quebrando na ordenação (D-31).
+- **Com a luz atrás da superfície, o raio de sombra não é lançado,** e um NaN no caminho dele não aparece. A cor é a mesma: só o ambiente.
+- **Mais de 20 acertos num raio, com empate:** hoje a ordem não é garantida; passa a ser. Nenhuma cena medida chega a isso.
+- **Cerca de 24 milhões de inversas continuam em 4K** (D-33).
+
+## Decisão → onde entrou
+
+| Decisão | Item da spec | Teste ou conferência |
+|---|---|---|
+| D-4, D-7 | "Previsão das imagens" | portão sem previsão em cada parada |
+| D-16, D-23 | "Como medir o tempo"; "Previsão do ganho" | versão do Rust e `e2309d3` em cada relatório |
+| D-27 | P1 a P8; pisos do ganho | casos 1 a 7; os 10 erros plantados |
+| D-28 | P8; P9 | tabela do fechamento, com e sem |
+| D-29 | "Como medir o tempo" | rodízio com controle |
+| D-30 | "Contadores" | tabela da malha, parada a parada |
+| D-31 | "Limites que ficam" | `status.md` |
+| D-32 | substituída pela D-34 | "Limites que ficam", cubo e esfera |
+| D-33 | "Limites que ficam" | contagem de inversas |
+| D-34 | P5a, P6; "O que não muda" | casos 6 a 9; a caça |
+| D-35 | P5a, P5b; pisos do ganho | hash de `local_intersect`; rodízio da P5b contra a P4 |
+| D-36 | "Limites que ficam" | `status.md`, ligado ao passo 4 |
+
+## Paradas
+**Em toda parada de P2 a P8:** testes; os 10 erros replantados quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
+
+| Parada | O que a pessoa confere no olho | O que o revisor tenta quebrar |
+|---|---|---|
+| P1 | os 7 testes passam no código de hoje, e a lista de quem pega cada erro | um teste que passa com o código errado |
+| P2 | não há mais `Mutex` em `src/camera.rs` | imagem de tamanho estranho, 1 thread, largura ou altura 1 |
+| P3 | `inverse()` só depois de testar a identidade | transform quase identidade; -0; NaN |
+| P4 | as duas linhas iguais às da spec | superfície vista por dentro; luz rente |
+| P5a | o plano com `!(... < EPSILON)`; as contas das formas, iguais; nada muda em `world.rs` nem em `groups.rs` | cone e cilindro fechados: ordem da lista, tampas, raio paralelo |
+| P5b | `sort_by`, estável | empate entre objeto e grupo; vidro dentro de vidro |
+| P6 | a mensagem do NaN; a condição para pular caixa | a caça, com outra semente; malha rente à luz |
+| P7 | a divisão por `determinant` continua divisão | bits em matrizes quase sem inversa |
+| P8 | só as 3 linhas do `Cargo.toml` | hashes com 1, 2 e 24 threads |
+
+**P9, fechamento**
+- **3a:** as três medidas da tabela do fechamento, 5 vezes cada, em `e2309d3`, na P7 e na P8, no mesmo bloco; contagens finais; portão com 12 `identica`. **Pare antes de gravar a linha de base.** As categorias não mudam; muda a impressão das fontes.
+- **3b:** `CLAUDE.md`, estado, plano e esta spec. **Pare antes do commit.**
+- **Depois:** push quando a pessoa pedir; todos os jobs verdes em Linux e Windows.
+
+**Parada obrigatória,** em qualquer hora: erro grave (D-6, D-15); hash diferente; ganho abaixo do piso; contagem diferente da tabela sem explicação.
+
+## Commits
+Um por parada, só depois do "validado". Sem push até a pessoa pedir.
+
+| Quando | Arquivos | Mensagem |
+|---|---|---|
+| antes da P1 | `docs/`, `CLAUDE.md` | `Spec do passo 3: performance, com as decisoes D-27 a D-34` |
+| P1 | `tests/speed_guard.rs`, `docs/` | `Passo 3, P1: testes de malha, sombra, empate, inversa e NaN antes de acelerar` |
+| P2 | `src/camera.rs`, `src/canvas.rs`, `docs/` | `Passo 3, P2: cada thread pinta as proprias linhas, sem trava` |
+| P3 | `matrix.rs`, `ray.rs`, `groups.rs`, `object.rs`, `patterns.rs`, `docs/` | `Passo 3, P3: nao inverte a matriz identidade` |
+| P4 | `world.rs`, `docs/` | `Passo 3, P4: sem raio de sombra quando a luz esta atras da superficie` |
+| P5a | as seis formas, `object.rs`, `docs/` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
+| P5b | `object.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `docs/` | `Passo 3, P5b: uma lista de acertos por raio, sem copiar o objeto` |
+| P6 | `bounds.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `tests/shadow_nan.rs`, `docs/` | `Passo 3, P6: a sombra para no primeiro acerto valido (D-34)` |
+| P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
+| P8 | `Cargo.toml`, `docs/` | `Passo 3, P8: compilacao com LTO e uma unidade so (D-28)` |
+| P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
+
+## Critério de pronto
+- `cargo test --locked`: 230 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
+- `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
+- Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%.
+- A contagem da malha bate com a tabela.
+- O fechamento mostra o tempo com e sem a compilação.
+- `node tools/ruler/history.js`: 0 misturados.
+- CI verde em todos os jobs, em Linux e Windows, conferido com `ci-green.js`.
+
+## O que o portão mede
+As 12 cenas, em pixels, contra as referências do passo 2.
+
+**Não enxerga:** tempo; a cor antes de virar 0 a 255; sombra de malha atrás da lâmpada (casos 1 e 2); `t` NaN (casos 6, 8 e 9); formas em grupo (caso 7); o Linux, antes do CI.
+
+## Riscos
+
+| Risco | Como aparece | O que se faz |
+|---|---|---|
+| A compilação muda um pixel no Linux: seno, tangente e potência [leitura] | jobs `regua` ou `sistemas` vermelhos | erro grave: para; a P8 está sozinha num commit e pode ser desfeita |
+| A P5a, sozinha, fica mais lenta: a lista das formas cresce de outro jeito, e o tempo não foi medido | rodízio | acima de 3%, para e mostra |
+| O passo 4 muda a sombra e desfaz parte do ganho da P6 (D-36) | a medida nova, no passo 4 | o passo 4 mede o tempo final de novo |
+| O ganho de uma parada sai abaixo do piso | rodízio | para e mostra, antes do commit |
+| Outro programa na máquina atrapalha a medida | o controle varia mais que o normal | repetir o bloco |
+
+## O menor tamanho
+**Ficou de fora:** as mudanças A a G do relatório; as inversas que sobram (D-33); acelerar o PNG e a leitura das malhas; apagar o caminho antigo; um medidor de tempo no repositório.
