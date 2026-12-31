@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P2. Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 237, "depois": 237, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 527966, "grupos": 321274, "caixas": 321274, "objetos_em_grupo": 186522, "triangulos": 186522, "is_shadowed": 5694, "shade_hit": 5694, "color_at": 5853 },
+    "tempo": { "librarian_measure 3840x2160": "-48%, piso -40%", "cena_video 1920x1080": "+1,5%, piso +3%" }
+  },
+  "largura_ou_altura_0": "render, PPM e PNG com o mesmo resultado de hoje, seja imagem vazia ou quebra; nenhum caso que hoje termina passa a quebrar",
+  "erros_plantados": {
+    "sobra de linhas nao pintada, em blocos de 8": "teste dos tamanhos, em 1x1",
+    "ultimo pixel de cada linha nao pintado": "teste dos tamanhos",
+    "x e y trocados": "teste dos tamanhos e os 2 hashes de camera.rs",
+    "linhas de cima para baixo invertidas": "teste dos tamanhos e os 2 hashes de camera.rs",
+    "fatias do tamanho da altura, e nao da largura": "teste dos tamanhos",
+    "largura 0 sem o max(1)": "nenhum teste e nenhuma cena; so a conferencia a parte"
+  }
+}

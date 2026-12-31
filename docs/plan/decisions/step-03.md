@@ -86,3 +86,35 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Contagem:** 237 da P1 à P5b e 239 da P6 em diante.
 - **Recusadas:** só as 3 conferências do que nem a régua vê; nenhuma.
 - **Onde entra:** spec do passo 3: P1, "Casos perigosos e testes", "Paradas" e "Critério de pronto".
+
+## D-38
+**O passo 6, a página web, sai do plano (a pessoa, 2026-12-31). O plano passa a ter cinco passos. Muda a D-2, a D-4 e a D-26.**
+- **Por quê (da pessoa):** demoraria muito.
+- **Consequências (da pessoa):**
+  - a câmera que olha na direção do `up` fica como limite conhecido, sem passo;
+  - o que estava ligado aos passos 5 e 6 fica só no 5.
+- **O que muda nas decisões antigas:** da D-2, a ordem termina no passo 5; da D-4, a página sai do objetivo e dos limites; da D-26, cai a condição de o passo 6 resolver a câmera.
+- **Só documentos:** nenhum código muda por esta decisão.
+- **No `CLAUDE.md` (a pessoa, 2026-12-31; recomendação do agente):** sai a página, os passos vão de 1 a 5, e `src/scene.rs` fica congelado sem prazo.
+- **Onde entra:** `plan.md`; `CLAUDE.md`; `status.md`, "Para acompanhar"; `handoff.md`.
+
+## D-39
+**`Canvas::new` quebra com mensagem clara quando largura x altura estoura 64 bits (a pessoa, 2026-12-31; achado do revisor da P2, recomendação do agente).**
+- **Por quê:** a P2 tirou uma quebra que acontecia por acaso. Sem a conferência, o programa termina calado e grava uma imagem de 2x2.
+- **Condições (da pessoa):** um teste para isso, e (0,0), (0,5) e (5,0) no teste dos tamanhos; provar que cada um falha sem a proteção dele.
+- **Contagem:** 238 testes da P2 à P5b e 240 da P6 em diante; muda a da D-37.
+- **Recusadas:** aceitar como limite conhecido; deixar a largura 0 sem teste.
+- **Onde entra:** spec do passo 3: P2, casos 10 e 19, "Critério de pronto"; `src/canvas.rs`; `tests/speed_guard.rs`.
+
+## D-40
+**Objeto muito pequeno e cor NaN ou infinita ficam como limite conhecido, sem passo (a pessoa, 2026-12-31; recomendação do agente).** Eram do passo 6, que saiu (D-38).
+- **Condição (da pessoa):** conferir, na spec do passo 5, se o CSG pode gerar pedaços pequenos.
+- **Recusada:** pôr os dois no passo 5.
+- **Onde entra:** `status.md`, "Para acompanhar"; `plan.md`, "Em aberto".
+
+## D-41
+**A P3 e a P4 são feitas numa rodada só, e a P7 e a P8 em outra (a pessoa, 2026-12-31).**
+- **Por quê:** a pessoa não disse.
+- **Condições (da pessoa):** cada mudança segue com o seu commit, e o "validado" vale para os commits do grupo. P5a, P5b, P6 e P9 continuam sozinhas.
+- **O que não muda:** as conferências e o piso de ganho de cada mudança, na spec.
+- **Onde entra:** spec do passo 3: "Paradas" e "Commits"; `status.md`; `handoff.md`.

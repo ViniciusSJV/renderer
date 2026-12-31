@@ -193,7 +193,8 @@ fn a_plane_in_a_group_makes_shadow_even_before_its_box() {
 fn every_pixel_is_painted_in_any_image_size() {
     let ball = moved(Sphere::default().into(), Matrix::scaling(Tuple::vector(20., 20., 20.)));
     let world = world_of(vec![ball], vec![]);
-    for (width, height) in [(1, 1), (1, 7), (7, 1), (3, 17), (17, 3), (5, 9)] {
+    // Passo 3 (D-39): com largura ou altura 0, o render sai vazio, sem quebrar; quem quebra e o PNG, como antes.
+    for (width, height) in [(0, 0), (0, 5), (5, 0), (1, 1), (1, 7), (7, 1), (3, 17), (17, 3), (5, 9)] {
         let camera = Camera::new(width, height, 1.);
         let canvas = camera.render(world.clone());
         for x in 0..width {
@@ -203,6 +204,14 @@ fn every_pixel_is_painted_in_any_image_size() {
             }
         }
     }
+}
+
+// Passo 3 (D-39): 2^32 x 2^32 da a volta e vira 0 pixel. A mensagem e conferida porque, em debug, a propria
+// multiplicacao quebraria; em release, ela passa calada.
+#[test]
+#[should_panic(expected = "imagem grande demais: 4294967296 x 4294967296 pixels")]
+fn an_image_too_big_to_count_breaks_with_a_clear_message() {
+    renderer::canvas::Canvas::new(1 << 32, 1 << 32);
 }
 
 // Passo 3 (D-37): o atalho da P3 so vale para a identidade exata, e a normal sai com comprimento 1.

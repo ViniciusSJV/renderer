@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -22,6 +22,8 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-35:** a P5 em duas paradas, P5a e P5b.
 - **D-36:** a regra da sombra supõe objeto opaco; o passo 4 a revê e mede o tempo de novo.
 - **D-37:** 9 conferências a mais na P1; o que ninguém pega vira atenção do revisor.
+- **D-39:** imagem grande demais quebra com mensagem clara; largura e altura 0 têm teste.
+- **D-41:** P3 com P4 e P7 com P8, em duas rodadas.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -34,7 +36,7 @@ Cada item é um commit. **As contas marcadas "exatamente assim" não podem ser r
 
 ### P2. Pintar sem trava
 Hoje cada pixel trava a tela inteira. `src/camera.rs:96-107`, `src/canvas.rs`
-Cada thread recebe linhas da tela e pinta nelas. Sem `with_max_len` (é a F, recusada).
+Cada thread recebe linhas da tela e pinta nelas. Sem `with_max_len` (é a F, recusada). `Canvas::new` quebra com mensagem clara se largura x altura estoura (D-39).
 
 ### P3. Não inverter a identidade
 `src/object.rs:31`, `:36`, `:38`; `src/groups.rs:88`; `src/patterns.rs`, `color_at_object`; `src/ray.rs`; `src/matrix.rs`
@@ -172,7 +174,7 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 7 | Plano em grupo (R6) | faz sombra mesmo cortado antes da caixa dele | P1 |
 | 8 | `t` NaN sozinho no caminho da luz | quebra: plano e triângulo | P6 |
 | 9 | `t` NaN atrás de quem tapa a luz | sombra: objeto solto, malha, e na mesma malha | P6 |
-| 10 | Imagem de tamanho estranho | cada pixel pintado, em 6 tamanhos, de 1x1 a 17x3 | P1 (D-37) |
+| 10 | Imagem de tamanho estranho | cada pixel pintado, em 6 tamanhos, de 1x1 a 17x3; largura ou altura 0 não quebra o `render` | P1 (D-37); o zero, P2 (D-39) |
 | 11 | Quase identidade | deslocamento de 0,000004 e inclinação não são ignorados; a normal sai com comprimento 1 | P1 (D-37) |
 | 12 | Duas luzes | a cor é a soma das cores com cada luz: livre, tapada e atrás | P1 (D-37) |
 | 13 | Sombra com mais de um `t` | de dentro da forma; e paredes antes e depois da luz, soltas e em grupo | P1 (D-37) |
@@ -181,8 +183,9 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 16 | Olho dentro do vidro | reflexão total no raio inclinado | P1 (D-37) |
 | 17 | Luz quase rente | a superfície ainda recebe luz | P1 (D-37) |
 | 18 | Inversa contra a conta congelada | bits iguais em 500 matrizes; a conta esperada está escrita no teste e não chama `src/matrix.rs` | P1 (D-37) |
+| 19 | Largura x altura que estoura 64 bits | quebra com a mensagem `imagem grande demais` | P2 (D-39) |
 
-**Contagem:** antes da P1, 221; da P1 à P5b, 237; da P6 em diante, 239.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P5b, 238; da P6 em diante, 240.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -235,9 +238,13 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-35 | P5a, P5b; pisos do ganho | hash de `local_intersect`; rodízio da P5b contra a P4 |
 | D-36 | "Limites que ficam" | `status.md`, ligado ao passo 4 |
 | D-37 | P1; "Casos perigosos e testes"; "Paradas" | casos 10 a 18; atenções do revisor |
+| D-39 | P2; "Casos perigosos e testes" | casos 10 e 19 |
+| D-41 | "Paradas"; "Commits" | um commit por mudança |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
+
+**Rodadas em grupo (D-41):** P3 com P4, e P7 com P8. As conferências acima e o piso de ganho continuam por mudança; a parada, o relatório e o "validado" são um por grupo. P5a, P5b, P6 e P9 continuam sozinhas.
 
 | Parada | O que a pessoa confere no olho | O que o revisor tenta quebrar |
 |---|---|---|
@@ -255,7 +262,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 
 | Parada | Erro que passaria |
 |---|---|
-| P2 | imagem de largura 0 quebra o programa, por fatiar a tela em pedaços de tamanho 0; hoje sai vazia |
+| P2 | imagem de largura 0 quebra o programa, por fatiar a tela em pedaços de tamanho 0; hoje sai vazia. **Desde a P2, o caso 10 pega** (D-39) |
 | P3, P5b e P6 | transform de um subgrupo ignorado |
 | P5b | `n1` e `n2` comparando só o `t`, sem o objeto |
 | P5b | subgrupos antes dos filhos: no empate, ganha outro |
@@ -273,13 +280,13 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 **Parada obrigatória,** em qualquer hora: erro grave (D-6, D-15); hash diferente; ganho abaixo do piso; contagem diferente da tabela sem explicação.
 
 ## Commits
-Um por parada, só depois do "validado". Sem push até a pessoa pedir.
+Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os commits do grupo (D-41). Sem push até a pessoa pedir.
 
 | Quando | Arquivos | Mensagem |
 |---|---|---|
 | antes da P1 | `docs/`, `CLAUDE.md` | `Spec do passo 3: performance, com as decisoes D-27 a D-34` |
 | P1 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P1: testes de malha, sombra, empate, inversa e NaN antes de acelerar (D-37)` |
-| P2 | `src/camera.rs`, `src/canvas.rs`, `docs/` | `Passo 3, P2: cada thread pinta as proprias linhas, sem trava` |
+| P2 | `src/camera.rs`, `src/canvas.rs`, `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P2: cada thread pinta as proprias linhas, sem trava; pagina web sai do plano (D-38)` |
 | P3 | `matrix.rs`, `ray.rs`, `groups.rs`, `object.rs`, `patterns.rs`, `docs/` | `Passo 3, P3: nao inverte a matriz identidade` |
 | P4 | `world.rs`, `docs/` | `Passo 3, P4: sem raio de sombra quando a luz esta atras da superficie` |
 | P5a | as seis formas, `object.rs`, `docs/` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
@@ -290,7 +297,7 @@ Um por parada, só depois do "validado". Sem push até a pessoa pedir.
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 239 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 240 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%.

@@ -3,16 +3,17 @@
 **Atualizado em:** 2026-12-31. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, performance, P2: pintar sem trava, em `src/camera.rs` e `src/canvas.rs`. **Não começa sem a pessoa autorizar.**
+1. Passo 3, P3 com P4: não inverter a identidade, e não lançar raio de sombra com a luz atrás, numa rodada só (D-41), em sessão nova. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
-Passo 3. Nenhuma linha de `src/` mudou; entraram os testes. Paradas: P1 a P4, P5a, P5b e P6 a P9.
+Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 
 | Parada | Estado | Relatório |
 |---|---|---|
 | Medir e propor | feita em 2026-12-31; decisões D-27 a D-34 | [medição](../reports/documentation-03/stop-1.md) |
 | [Spec](spec-03-speed.md) | validada em 2026-12-31, com a P5 dividida (D-35) e a ressalva da sombra (D-36); commit `387e27a` | [spec](../reports/documentation-03/stop-2.md) |
 | P1, testes | validada em 2026-12-31, com 9 conferências a mais (D-37): 237 testes | [P1](../reports/step-03/stop-1.md) |
+| P2, pintar sem trava | validada em 2026-12-31; 238 testes (D-39); `librarian_measure` -46,0%, `cena_video` +1,1%, 12 `identica` | [P2](../reports/step-03/stop-2.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -32,21 +33,25 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Defeito | Onde | Passo |
 |---|---|---|
-| Câmera olhando na direção do `up`: pode sair imagem torta, sem aviso. **O risco nasceu no passo 2 (P2):** antes o programa quebrava. **O passo 6 não fecha sem resolver;** a pessoa decide como: mensagem de erro ou a vista de cima funcionando. **Até lá, nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26) | `src/transformations.rs:14` | 6; atenção no 5 |
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
 | **A sombra que para no primeiro acerto** (P6 do passo 3, ainda não feita) **supõe que todo objeto tapa a luz por inteiro.** Se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo (D-36) | `src/world.rs:92-107` | 4 |
 | R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
 | R6: caixa de grupo errada para formas grandes | `src/object.rs:170-173` | 5 |
 
-**Erros que nem os testes nem a régua pegam** (a pessoa, 2026-12-31). Não são defeitos de hoje: são enganos que alguém poderia cometer sem ninguém ver. **Rever quando houver CSG ou cena montada pela página.** Os números são os da [P1 do passo 3](../reports/step-03/stop-1.md), seção 9; não são os R1 a R6 do mapa.
+**Limites conhecidos, sem passo (D-38, D-40)**
+- Câmera olhando na direção do `up` pode dar imagem torta, sem aviso. O risco nasceu no passo 2 (P2); antes o programa quebrava. `src/transformations.rs:14`. **Nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26).
+- Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:190`, `:195-197`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
+- Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 do passo 1 (D-15). `src/color.rs:26`
+
+**Erros que nem os testes nem a régua pegam** (a pessoa, 2026-12-31). Não são defeitos de hoje: são enganos que alguém poderia cometer sem ninguém ver. **Rever quando houver CSG,** no passo 5 (D-38). Os números são os da [P1 do passo 3](../reports/step-03/stop-1.md), seção 9; não são os R1 a R6 do mapa.
 
 | Erro | Onde | Passo |
 |---|---|---|
-| R3 da P1: transform de um subgrupo ignorado | `src/groups.rs:98` | 5 e 6 |
-| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto | `src/intersection.rs:80`, `:95` | 5 e 6 |
-| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro | `src/groups.rs:94-99` | 5 e 6 |
-| R9 da P1: filhos ignorados num grupo que também tem subgrupos | `src/groups.rs:94` | 5 e 6 |
+| R3 da P1: transform de um subgrupo ignorado | `src/groups.rs:98` | 5 |
+| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto | `src/intersection.rs:80`, `:95` | 5 |
+| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro | `src/groups.rs:94-99` | 5 |
+| R9 da P1: filhos ignorados num grupo que também tem subgrupos | `src/groups.rs:94` | 5 |
 
 **Passo proposto pelo agente e validado com a base**
 
@@ -54,7 +59,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 |---|---|---|
 | R4: 8 das 11 imagens versionadas dos capítulos não saem iguais hoje; eram 4 antes do passo 2, que mudou a câmera de todas menos `cap4`, `cap5` e `cap6` | seção 4 do mapa | nenhum; as do README têm gatilho na D-22 |
 | `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap7.rs:72` | nenhum |
-| O fim de linha do PPM só é testado em imagem pequena; a régua só vê a falta do último | `src/canvas.rs:225` | nenhum; limite aceito na P1 |
+| O fim de linha do PPM só é testado em imagem pequena; a régua só vê a falta do último | `src/canvas.rs:251` | nenhum; limite aceito na P1 |
 | Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | sem passo; fica fora do 3 (D-31) |
 | `t` NaN quebra a ordenação | `src/intersection.rs:115` | sem passo; no 3, só a sombra muda (D-31, D-34) |
 | Cubo ampliado cerca de 58 mil vezes ou mais pode gerar `t` NaN com números válidos, quando o raio sai exatamente de um canto: zero vezes infinito. A esfera também, na escala 1e200 | `src/cube.rs:33` | sem passo (D-34) |
@@ -63,8 +68,6 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 1 pixel do `cap13`; eram 6 com a câmera antiga | `src/cone.rs:108`, `:110`; `src/cylinder.rs:104`, `:106` | 5, proposto pelo agente |
 | Base do cubo de vidro do `cap12` com a cor decidida por arredondamento: a base está na altura do chão. Granulado nas duas pontas (perto de x 160 a 390 e de x 780 a 963, y 690 a 800) e faixas escuras no resto. Erguer o cubo 0,0005 muda 3,49% da imagem, quase tudo na base. **Ligado à trava do passo 3** (a pessoa, 2026-12-31): mudar a ordem das contas pode mudar esses pixels [previsão]. Não corrigir agora (a pessoa, 2026-12-30) | `caps/cap12.rs:56` | sem passo; atenção no 3 |
 | Cone: ponto errado em raio paralelo à lateral | `src/cone.rs:73` | 5 |
-| Objeto muito pequeno (escala 0.02) quebra o programa | `src/matrix.rs:190`, `:195-197` | 6 |
-| Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 (D-15) | `src/color.rs:26` | a conta que gera a cor inválida, 6 |
 
 **Imagens da raiz e README (D-22)**
 **Gatilho:** regravar uma vez só, depois do passo 5 e obrigatoriamente antes do pull request da `enki` para a `master`. O pull request não abre com o README mostrando a câmera antiga.
@@ -79,7 +82,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | O quê | Onde | Passo |
 |---|---|---|
-| A câmera do livro é espelhada em relação ao three.js: olhando para +z, o +x fica à direita [leitura] | `src/camera.rs:85` | 6 |
+| A câmera do livro é espelhada em relação ao three.js: olhando para +z, o +x fica à direita [leitura] | `src/camera.rs:83` | nenhum: só pesava na página, que saiu (D-38) |
 
 **Librarian (D-23)**
 - Ele mede outro clone, parado em `e38254b`. **Gatilho:** o dia em que a pessoa o levar para um commit novo; essa parte é dela.

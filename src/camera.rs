@@ -1,6 +1,4 @@
-use std::sync::{Mutex};
 use std::time::Instant;
-use itertools::Itertools;
 use rayon::prelude::*;
 use crate::canvas::Canvas;
 use crate::equivalent::Equivalence;
@@ -93,17 +91,14 @@ impl Camera {
     }
 
     pub fn render(self, world: World) -> Canvas {
-        let canvas_mutex = Mutex::new(Canvas::new(self.horizontal_size, self.vertical_size));
-        (0..self.horizontal_size)
-            .cartesian_product(0..self.vertical_size)
-            .par_bridge()
-            .for_each(|(x, y)| {
-                let ray = self.ray_from_pixel(x, y);
-                let color = world.color_at(ray, self.maximum_recursive_depth);
-                let mut canvas = canvas_mutex.lock().unwrap();
-                canvas.set_pixel_color(x, y, color);
-            });
-        let canvas = canvas_mutex.into_inner().unwrap();
+        let mut canvas = Canvas::new(self.horizontal_size, self.vertical_size);
+        // Passo 3 (D-27): cada thread pinta as proprias linhas. Um pixel nao depende do outro, entao a tela
+        // nao precisa de trava, que era pega uma vez por pixel.
+        canvas.par_rows_mut().enumerate().for_each(|(y, row)| {
+            for (x, pixel) in row.iter_mut().enumerate() {
+                *pixel = world.color_at(self.ray_from_pixel(x, y), self.maximum_recursive_depth);
+            }
+        });
         canvas
     }
 

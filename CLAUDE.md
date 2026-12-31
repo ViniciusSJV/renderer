@@ -3,12 +3,11 @@
 **Comece por [docs/plan/status.md](docs/plan/status.md).** O plano é [plan.md](docs/plan/plan.md); as decisões, [decisions.md](docs/plan/decisions.md).
 
 ## O que é e o que não faz
-Evoluir este ray tracer em Rust, feito com o livro The Ray Tracer Challenge: mais rápido, com a sombra do vidro certa, o capítulo 16 e uma página simples para montar a cena.
+Evoluir este ray tracer em Rust, feito com o livro The Ray Tracer Challenge: mais rápido, com a sombra do vidro certa e o capítulo 16.
 
 Ele não faz:
 - não muda nem usa como processo o que é do Librarian;
-- não troca a imagem para ganhar velocidade;
-- a página não renderiza na tela: monta a cena e gera a imagem.
+- não troca a imagem para ganhar velocidade.
 
 ## Regras fixas
 - O agente propõe; a pessoa valida. Sem "validado", não há commit. O "validado" de uma parada não vale para a seguinte. Push só a pedido, nunca forçado.
@@ -34,7 +33,7 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 
 | Para quê | Comando | Último resultado |
 |---|---|---|
-| Testes | `cargo test --locked` | 237 passam (2026-12-31, Windows) |
+| Testes | `cargo test --locked` | 238 passam (2026-12-31, Windows) |
 | Testes da régua | `node --test tools/ruler/measure.test.js` | 22 passam (2026-12-31, Windows) |
 | Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-31, Windows) |
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 11 s |
@@ -46,12 +45,12 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 
 ## Congelado
 - Do Librarian, não mudar: `ai/`, `librarian.json`, `src/bin/librarian_measure*.rs`, `src/count.rs`, os `count!()` no código e as três regras dele no `.gitattributes`. Regra nova ali entra acima delas.
-- `src/scene.rs` até o passo 6; `.idea/` e `renderer.iml`; as imagens que nenhum programa grava.
+- `src/scene.rs`, sem prazo; `.idea/` e `renderer.iml`; as imagens que nenhum programa grava.
 
 ## Vocabulário
 | Palavra | O que quer dizer aqui |
 |---|---|
-| Passo | item do plano, de 1 a 6. Nunca é um capítulo |
+| Passo | item do plano, de 1 a 5. Nunca é um capítulo |
 | Capítulo | capítulo do livro; o programa dele é `caps/capN.rs` |
 | Cena | objetos, luzes, câmera e tamanho que geram uma imagem |
 | Referência | imagem aprovada pela pessoa, contra a qual se compara |

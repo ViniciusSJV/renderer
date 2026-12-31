@@ -1,6 +1,7 @@
 use crate::color::Color;
 use std::io::Write;
 use std::vec::Vec;
+use rayon::prelude::*;
 
 pub struct Canvas {
     pub width: usize,
@@ -10,10 +11,13 @@ pub struct Canvas {
 
 impl Canvas {
     pub fn new(width: usize, height: usize) -> Self {
+        // Passo 3 (D-39): sem isto, a conta que estoura da a volta e a imagem sai errada, sem aviso.
+        let size = width.checked_mul(height)
+            .unwrap_or_else(|| panic!("imagem grande demais: {width} x {height} pixels"));
         Self {
             width,
             height,
-            pixels: vec![Color::black(); width * height],
+            pixels: vec![Color::black(); size],
         }
     }
 
@@ -24,6 +28,12 @@ impl Canvas {
     pub fn set_pixel_color(&mut self, x: usize, y: usize, color: Color) {
         let index = self.get_pixel_index(x, y);
         self.pixels[index] = color;
+    }
+
+    // Passo 3 (D-27): as linhas da tela, de cima para baixo, para pintar em paralelo sem trava.
+    // O max(1) e para a imagem de largura 0, que sai vazia: pedaco de tamanho 0 quebra o programa.
+    pub(crate) fn par_rows_mut(&mut self) -> impl IndexedParallelIterator<Item = &mut [Color]> {
+        self.pixels.par_chunks_mut(self.width.max(1))
     }
 
     fn get_pixel_index(&self, x: usize, y: usize) -> usize {

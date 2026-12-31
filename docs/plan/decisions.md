@@ -5,9 +5,9 @@
 | N | Decisão (uma linha) | Data | Estado | Texto |
 |---|---|---|---|---|
 | D-1 | O erro da câmera (R1) é um passo próprio, logo depois do portão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-1) |
-| D-2 | A ordem dos seis passos | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-2) |
+| D-2 | A ordem dos seis passos | 2026-12-29 | vale; o passo 6 saiu com a D-38 | [step-00](decisions/step-00.md#d-2) |
 | D-3 | Os outros defeitos ficam "para acompanhar", cada um ligado a um passo | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-3) |
-| D-4 | O objetivo e o que o projeto não faz | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-4) |
+| D-4 | O objetivo e o que o projeto não faz | 2026-12-29 | vale; a página saiu com a D-38 | [step-00](decisions/step-00.md#d-4) |
 | D-5 | Prefixo `D-`; commits em português, sem acentos e sem coautoria | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-5) |
 | D-6 | O que é erro grave, e o que entra em `serious` no portão | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-6) |
 | D-7 | A régua compara pixels, com tolerância zero | 2026-12-29 | vale | [step-00](decisions/step-00.md#d-7) |
@@ -29,7 +29,7 @@
 | D-23 | O Librarian não é atualizado no passo 2; o passo 3 só começa com medida nova | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-23) |
 | D-24 | A P2 ganha um teste: numa câmera girada e inclinada, o raio do centro passa pelo alvo; 221 testes | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-24) |
 | D-25 | O teste da D-24 confere também a distância do alvo, porque o raio do centro sozinho não acusa o olhar estragado; completa a D-24 | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-25) |
-| D-26 | Câmera olhando na direção do `up`: aceita no passo 2; o passo 6 não fecha sem resolver, do jeito que a pessoa decidir; até lá, nenhuma cena nova da régua olha assim | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-26) |
+| D-26 | Câmera olhando na direção do `up`: aceita no passo 2; o passo 6 não fecha sem resolver, do jeito que a pessoa decidir; até lá, nenhuma cena nova da régua olha assim | 2026-12-31 | vale; sem passo que resolva, pela D-38 | [step-02](decisions/step-02.md#d-26) |
 | D-27 | O passo 3 faz sete mudanças de velocidade, uma por commit, com os erros plantados pegos antes; sem parar no acerto mais perto | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-27) |
 | D-28 | A compilação com LTO entra por último; o fechamento mostra o tempo com e sem ela | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-28) |
 | D-29 | O que é ganho: 5 rodadas em rodízio, mediana de 3% ou mais, mais rápido em todas; nenhuma cena piora mais de 3% | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-29) |
@@ -40,6 +40,10 @@
 | D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-34) |
 | D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-35) |
 | D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
-| D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-37) |
+| D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale; a contagem mudou com a D-39 | [step-03](decisions/step-03.md#d-37) |
+| D-38 | O passo 6, a página web, sai do plano; a câmera que olha na direção do `up` fica como limite conhecido | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-38) |
+| D-39 | `Canvas::new` quebra com mensagem clara quando largura x altura estoura; largura e altura 0 no teste dos tamanhos; 238 testes, e 240 da P6 em diante | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-39) |
+| D-40 | Objeto muito pequeno e cor NaN ou infinita ficam como limite conhecido; a spec do passo 5 confere se o CSG gera pedaços pequenos | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-40) |
+| D-41 | P3 e P4 numa rodada só, P7 e P8 em outra; um commit por mudança, um "validado" por grupo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-41) |
 
 O próximo número livre está em [inbox.md](inbox.md).
