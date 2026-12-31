@@ -1,6 +1,6 @@
 # Spec do passo 2: câmera
 
-**Estado:** validada em 2026-12-30. A P1 foi validada em 2026-12-30 ([relatório](../reports/step-02/stop-1.md)); a P2 não começou. Mudou depois de validada: um teste a mais na P2 (D-24).
+**Estado:** validada em 2026-12-30. A P1 foi validada em 2026-12-30 ([relatório](../reports/step-02/stop-1.md)); a P2 foi validada em 2026-12-31 ([relatório](../reports/step-02/stop-2.md)); a P3 não começou. Mudou depois de validada: um teste a mais na P2 (D-24), que confere também a distância (D-25).
 **Tamanho:** completo, porque muda 9 das 12 imagens.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Detalhe das medidas: [relatório](../reports/documentation-02/stop-1.md), seções 3 a 8. Decisões: [step-02](decisions/step-02.md).
@@ -19,6 +19,8 @@ Fazer a câmera apontar os raios para o lugar certo e entregar o ângulo de vis�
 - **D-22:** as imagens da raiz esperam o passo 5.
 - **D-23:** o Librarian não é atualizado; o passo 3 fica travado até haver medida nova.
 - **D-24:** a P2 ganha o teste do raio do centro, com a câmera girada e inclinada.
+- **D-25:** esse teste confere também a distância do alvo.
+- **D-26:** a câmera olhando na direção do `up` fica para o passo 6.
 
 ## Dependências
 Depende do passo 1. Os passos 3, 4 e 6 dependem deste.
@@ -109,9 +111,9 @@ O total não é a soma: o zoom muda de novo pixels que o R1 já mudou.
 | 5 | `render_preserves_complete_reflective_scene`, `src/camera.rs:328` | hash da imagem pequena | P1 e P2 | sim |
 | 6 | `external_scene_render_is_visually_stable`, `src/camera.rs:370` | hash da imagem pequena | P1 e P2 | sim |
 | 7 | `cap4`, `cap5` e `cap6` | `identica` no portão | P1 e P2 | não (guarda) |
-| 8 | Raio do centro, com a câmera girada e inclinada (D-24) | o raio do centro da imagem passa pelo alvo (`to`) | P2 | não com o zoom desligado, que não desvia o centro (guarda); sim com a parte x do olhar estragada na linha 18 |
+| 8 | Raio do centro e distância, com a câmera girada e inclinada (D-24, D-25) | o raio do centro da imagem passa pelo alvo (`to`), e o alvo fica em (0, 0, -distância) para a câmera | P2 | não com o zoom desligado, que não desvia o centro (guarda); sim com a parte x do olhar estragada, pela distância |
 
-Os casos 1 a 7 já rodaram em cópias, com a regra ligada e desligada. [verificado] O caso 8 entrou depois e ainda não rodou. [previsão]
+Os casos 1 a 7 já rodaram em cópias, com a regra ligada e desligada. [verificado] O caso 8 entrou depois; rodou na P2, ligado e estragado numa cópia. [verificado]
 
 **De onde vem cada valor**
 - **Caso 1, P1:** o livro, numa [cópia pública](https://www.mkamimura.com/2019/05/Python-Making-a-Scnene-World-View-Transformation-Camera.html).
@@ -141,7 +143,7 @@ Os casos 1 a 7 já rodaram em cópias, com a regra ligada e desligada. [verifica
 
   O comentário de cada teste diz a origem do valor, o que ele prova (a imagem não mudou sem aviso) e o que não prova (que ela está certa). **Se o hash sair diferente, parada. O esperado não é trocado pelo obtido.**
 
-- **Caso 8:** o alvo é escolhido no teste, fora de x = 0 e com `from` também fora; o esperado é o próprio alvo, sem conta que use `view_transform`.
+- **Caso 8:** o alvo é escolhido no teste, fora de x = 0 e com `from` também fora; o esperado é o próprio alvo e a distância entre `from` e `to`, sem conta que use `view_transform`. O raio sozinho não acusa o olhar estragado (D-25).
 
 **Contagem de testes:** hoje 215; na P1, 217; na P2, 221. O caso 4 são três testes, e o caso 8, um.
 
@@ -216,7 +218,7 @@ Nenhum arquivo dele muda, e ele mede outro clone, em `e38254b`. Os valores abaix
 **Trava do passo 3:** ele não começa sem medida nova de tempo e de contagem, feita no commit que fechar este passo. Nenhum número anterior entra na comparação.
 
 ## Limites que ficam
-- **Olhar paralelo ao `up`** quebra o programa, como hoje; `from` igual a `to` e `up` zero também. Nenhuma cena faz isso. Recontar no passo 6.
+- **Olhar paralelo ao `up`** não tem câmera certa. Quando a conta dá zero exato, como em reto para baixo com `up` (0, 1, 0), o programa quebra, como antes. **Texto corrigido na P2; o defeito fica:** quando sobra arredondamento, a P1 quebrava e a P2 grava uma imagem torta, sem aviso ([relatório](../reports/step-02/stop-2.md), seção 6). `from` igual a `to` e `up` zero quebram. Nenhuma cena faz isso, e nenhuma cena nova da régua pode fazer até o passo 6, que não fecha sem resolver (D-26).
 - **A câmera do livro é espelhada** em relação ao three.js [leitura]. Passo 6.
 - **As imagens da raiz mostram a câmera antiga.** Com a P2, só `cap4`, `cap5` e `cap6`, das 11 que os capítulos gravam, continuam iguais às do código. Gatilho na D-22.
 - **As referências novas ainda guardam defeitos:** vidro (R2, R3) e tampa do cone. Mostram o que o código desenha.
@@ -235,7 +237,8 @@ Nenhum arquivo dele muda, e ele mede outro clone, em `e38254b`. Os valores abaix
 | D-21 | casos 5 e 6; "Como refazer a conta" | os quatro hashes |
 | D-22 | "O que não muda"; "Limites que ficam" | nenhum arquivo da raiz no diff, fora o `CLAUDE.md` |
 | D-23 | "Efeito no Librarian"; P3; `plan.md`, passo 3 | tabela preenchida no fechamento |
-| D-24 | "Casos perigosos e testes"; P2 | caso 8 |
+| D-24, D-25 | "Casos perigosos e testes"; P2 | caso 8 |
+| D-26 | "Limites que ficam"; `plan.md`, passos 5 e 6; `status.md` | nenhum teste vigia até o passo 6 |
 
 ## Paradas
 

@@ -1,9 +1,9 @@
 # Estado em uma página
 
-**Atualizado em:** 2026-12-30. Limite: 150 linhas. O histórico fica nos relatórios.
+**Atualizado em:** 2026-12-31. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 2, câmera: P2 da [spec](spec-02-camera.md), o zoom, com o teste a mais da D-24. Só começa com autorização da pessoa.
+1. Passo 2, câmera: P3 da [spec](spec-02-camera.md), o fechamento. Só começa com autorização da pessoa.
 
 ## Em andamento
 Passo 2. Documentação validada: [medição](../reports/documentation-02/stop-1.md) e [spec](../reports/documentation-02/stop-2.md).
@@ -11,7 +11,7 @@ Passo 2. Documentação validada: [medição](../reports/documentation-02/stop-1
 | Parada | Estado | Relatório |
 |---|---|---|
 | P1, R1 | validada em 2026-12-30, com commit e sem push. 217 testes; portão com saída 0; as 9 cenas mudaram como previsto | [P1](../reports/step-02/stop-1.md) |
-| P2, zoom | não começou | |
+| P2, zoom | validada em 2026-12-31, com commit e sem push. 221 testes; portão com saída 0; os 12 hashes como previsto | [P2](../reports/step-02/stop-2.md) |
 | P3, referências | não começou; até lá, o portão sem a previsão das 9 reprova | |
 
 ## Fechados
@@ -31,7 +31,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Defeito | Onde | Passo |
 |---|---|---|
-| O zoom abre quando a câmera inclina: pede 60 graus e entrega 78, inclinada a 45 e com o R1 corrigido (D-19) | `src/transformations.rs:12-13` | 2 |
+| Câmera olhando na direção do `up`: pode sair imagem torta, sem aviso. **O risco nasceu no passo 2 (P2):** antes o programa quebrava. **O passo 6 não fecha sem resolver;** a pessoa decide como: mensagem de erro ou a vista de cima funcionando. **Até lá, nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26) | `src/transformations.rs:14` | 6; atenção no 5 |
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
 | R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
@@ -68,7 +68,6 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | O quê | Onde | Passo |
 |---|---|---|
-| Olhar paralelo ao `up` quebra o programa; nenhuma cena faz isso hoje | `src/transformations.rs:12` | recontar no 6 |
 | A câmera do livro é espelhada em relação ao three.js: olhando para +z, o +x fica à direita [leitura] | `src/camera.rs:85` | 6 |
 
 **Librarian (D-23)**

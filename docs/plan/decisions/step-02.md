@@ -78,3 +78,20 @@ A medição está no [relatório](../../reports/documentation-02/stop-1.md).
 - **Consequência:** a P2 passa de 220 para 221 testes.
 - **Recusada:** deixar um teste só vigiando essa parte.
 - **Onde entra:** spec do passo 2, caso 8, contagem de testes, P2 e critério de pronto.
+
+## D-25
+**O teste da D-24 confere, além do raio do centro, a distância em que a câmera põe o alvo; completa a D-24 (a pessoa, 2026-12-31; achado, proposta e recomendação do agente).**
+- **Por quê (medido numa cópia, antes de mudar o código):** a D-24 supunha que o raio do centro sairia do alvo com a parte x do olhar estragada. Não sai: a direção dele vem só dos eixos lateral e vertical. Com x zerado ou dobrado, ele continua passando pelo alvo; com o sinal trocado, só erra se a câmera estiver muito virada para o lado.
+- **O que o teste ganha:** o alvo, visto pela câmera, fica em (0, 0, -distância). O valor é feito à mão, sem `view_transform`.
+- **Consequência:** continuam 221 testes. O caso 8 da spec muda.
+- **Recusadas:** só o raio, com uma câmera muito virada, que não acusa x zerado nem dobrado; parar a P2.
+- **Onde entra:** spec do passo 2, caso 8; `src/camera.rs`, no teste.
+
+## D-26
+**A câmera que olha na direção do `up` fica como está no passo 2 e é resolvida no passo 6 (a pessoa, 2026-12-31; opções e recomendação do agente, a partir da revisão da P2; as condições, da pessoa).**
+- **O risco nasceu no passo 2, na P2.** Antes o programa quebrava; agora pode sair imagem torta, sem aviso. O `.normalize()` do eixo lateral estica até 1 o resto de arredondamento que deveria ser zero.
+- **Condições (da pessoa):**
+  - o passo 6 não fecha sem resolver esse caso. Quem decide como é a pessoa: mensagem de erro ou a vista de cima funcionando;
+  - até lá, nenhuma cena nova da régua, nem do passo 5, pode olhar na direção do `up`.
+- **Recusada:** pôr a trava já na P2, com mudança na spec, mais um teste, revisão e portão de novo.
+- **Onde entra:** `status.md`, "Para acompanhar"; `plan.md`, passos 5 e 6 e "Em aberto"; spec do passo 2, "Limites que ficam".

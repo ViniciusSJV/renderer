@@ -2,6 +2,6 @@
 
 Decisões tomadas e ainda não transcritas. Só o atual.
 
-**Próximo número livre:** D-25.
+**Próximo número livre:** D-27.
 
 Nada a transcrever.

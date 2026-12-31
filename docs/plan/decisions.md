@@ -28,5 +28,7 @@
 | D-22 | Imagens da raiz regravadas uma vez, depois do passo 5 e antes do pull request para a `master` | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-22) |
 | D-23 | O Librarian não é atualizado no passo 2; o passo 3 só começa com medida nova | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-23) |
 | D-24 | A P2 ganha um teste: numa câmera girada e inclinada, o raio do centro passa pelo alvo; 221 testes | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-24) |
+| D-25 | O teste da D-24 confere também a distância do alvo, porque o raio do centro sozinho não acusa o olhar estragado; completa a D-24 | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-25) |
+| D-26 | Câmera olhando na direção do `up`: aceita no passo 2; o passo 6 não fecha sem resolver, do jeito que a pessoa decidir; até lá, nenhuma cena nova da régua olha assim | 2026-12-31 | vale | [step-02](decisions/step-02.md#d-26) |
 
 O próximo número livre está em [inbox.md](inbox.md).

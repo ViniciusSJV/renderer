@@ -288,6 +288,62 @@ mod tests_camera {
         assert_equivalent!(ray.direction, Tuple::vector((2.0 as f64).sqrt() / 2.0, 0., -(2.0 as f64).sqrt() / 2.0));
     }
 
+    // Passo 2 (D-20): a camera entrega o angulo pedido, inclinada ou nao. O esperado sai so do angulo pedido e do
+    // tamanho da imagem, sem usar view_transform. Vai do centro do primeiro ao centro do ultimo pixel: na horizontal,
+    // 59.75 para os 60 graus pedidos; na vertical, 32.05, porque a imagem de 201 por 101 e mais baixa que larga.
+    fn assert_field_of_view_is_kept(from: Tuple, to: Tuple) {
+        let (width, height) = (201, 101);
+        let camera = Camera::new(width, height, PI / 3.).with_transform(
+            from.view_transform(to, Tuple::vector(0., 1., 0.))
+        );
+        let angle = |a: Ray, b: Ray| a.direction.dot(b.direction).acos().to_degrees();
+        let horizontal = angle(camera.ray_from_pixel(0, 50), camera.ray_from_pixel(200, 50));
+        let vertical = angle(camera.ray_from_pixel(100, 0), camera.ray_from_pixel(100, 100));
+
+        let (w, h) = (width as f64, height as f64);
+        let half = (PI / 6.).tan();
+        let expected_horizontal = 2. * (half * (w - 1.) / w).atan().to_degrees();
+        let expected_vertical = 2. * (half * h / w * (h - 1.) / h).atan().to_degrees();
+
+        assert!(horizontal.equivalent(expected_horizontal) && vertical.equivalent(expected_vertical),
+            "angulo pedido: 60 graus; esperado entre os pixels das pontas: {expected_horizontal:.2} na horizontal e {expected_vertical:.2} na vertical; entregue: {horizontal:.2} e {vertical:.2}");
+    }
+
+    #[test]
+    fn the_field_of_view_is_kept_when_the_camera_is_straight() {
+        assert_field_of_view_is_kept(Tuple::point(0., 0., -5.), Tuple::point(0., 0., 0.));
+    }
+
+    #[test]
+    fn the_field_of_view_is_kept_when_the_camera_is_tilted() {
+        assert_field_of_view_is_kept(Tuple::point(0., 5., -5.), Tuple::point(0., 0., 0.));
+    }
+
+    #[test]
+    fn the_field_of_view_is_kept_when_the_camera_is_tilted_and_turned() {
+        assert_field_of_view_is_kept(Tuple::point(3., 1., -2.), Tuple::point(-1., 4., 3.));
+    }
+
+    // Passo 2 (D-24, D-25): camera girada e inclinada, fora de x = 0, que nenhuma cena da regua usa.
+    // O raio do centro sozinho nao basta: ele sai dos eixos lateral e vertical, e aqui continua certo com a parte x
+    // do olhar estragada; so erra se o estrago virar a camera para tras. Quem acusa e a distancia: a camera olha
+    // para -z, entao o alvo fica em (0, 0, -d).
+    #[test]
+    fn the_center_ray_reaches_the_target_at_the_right_distance() {
+        let from = Tuple::point(3., 1., -2.);
+        let to = Tuple::point(-1., 4., 3.);
+        let distance = 50.0_f64.sqrt(); // de from a to: (-4, 3, 5)
+        let camera = Camera::new(201, 101, PI / 3.).with_transform(
+            from.view_transform(to, Tuple::vector(0., 1., 0.))
+        );
+
+        let ray = camera.ray_from_pixel(100, 50);
+
+        assert_equivalent!(ray.origin, from);
+        assert_equivalent!(ray.origin + ray.direction * distance, to);
+        assert_equivalent!(camera.transform * to, Tuple::point(0., 0., -distance));
+    }
+
     fn create_default_world() -> World {
         let light = Light::point_light(Tuple::point(-10.0, 10.0, -10.0), Color::new(1.0, 1.0, 1.0));
 
@@ -354,7 +410,7 @@ mod tests_camera {
         // a conta esta na spec do passo 2. Prova que a imagem nao mudou sem aviso, e nao que ela esta certa.
         // Se falhar, nao troque o esperado pelo obtido: refaca a conta.
         assert_eq!(format!("{:x}", digest.finalize()),
-            "3a245800d8a37ef12f7a701cf740d3ec5f480e21cf8fe9a8fc4a0ec9c876da87");
+            "23c7124696353485114cf8f0608f9b774e95310f79fab52c58d21f6daeb9119e");
     }
 
     #[test]
@@ -394,6 +450,6 @@ mod tests_camera {
         // Passo 2 (D-21): valor calculado com a matriz da camera feita por angulos, sem usar view_transform;
         // a conta esta na spec do passo 2. Prova que a imagem nao mudou sem aviso, e nao que ela esta certa.
         // Se falhar, nao troque o esperado pelo obtido: refaca a conta.
-        assert_eq!(first, "f95d2f3a78cf226612a4a0a7dec034d4dfb9af1200f85bc54a5ae72c488d12ff");
+        assert_eq!(first, "04a01563ed880b5ebd832df7cfee28a4b1a6de12ce992f9b71cfb7b542b13fc2");
     }
 }

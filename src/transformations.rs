@@ -9,7 +9,9 @@ impl Transform for Tuple {
     fn view_transform(self, to: Tuple, up: Tuple) -> Matrix<4> {
         let forward = (to - self).normalize();
         let upn = up.normalize();
-        let left = forward.cross(upn);
+        // Passo 2 (D-20): eixo lateral com comprimento 1; o vertical sai dele e fica certo junto. O livro nao faz isso:
+        // com a camera inclinada, os eixos encolhem e a imagem abre mais que o angulo pedido (60 graus viravam 78, a 45).
+        let left = forward.cross(upn).normalize();
         let true_up = left.cross(forward);
 
         let orientation = Matrix::from([
@@ -72,11 +74,14 @@ mod tests_transformations {
 
         let t = from.view_transform(to, up);
 
-        // Passo 2 (D-19): valores do livro, com as 5 casas que ele publica, e nao os que o codigo da.
-        // O teste antigo guardava na terceira linha o resultado do erro da camera.
+        // Passo 2 (D-19, D-20): os numeros sao os do livro, com as 5 casas que ele publica, e nao os que o codigo da.
+        // No livro, os eixos lateral e vertical saem com comprimento k, menor que 1, e o zoom abre. Aqui eles medem 1:
+        // por isso as duas primeiras linhas sao divididas por k. A conta: o olhar e (3, -5, 6)/raiz(70) e o up,
+        // (1, 1, 0)/raiz(2); o produto escalar dos dois e -2/raiz(140), entao k = raiz(1 - 4/140) = raiz(34/35).
+        let k = (34.0_f64 / 35.0).sqrt();
         let mat4: Matrix<4> = Matrix::from([
-            [-0.50709, 0.50709, 0.67612, -2.36643],
-            [0.76772, 0.60609, 0.12122, -2.82843],
+            [-0.50709 / k, 0.50709 / k, 0.67612 / k, -2.36643 / k],
+            [0.76772 / k, 0.60609 / k, 0.12122 / k, -2.82843 / k],
             [-0.35857, 0.59761, -0.71714, 0.0],
             [0.0, 0.0, 0.0, 1.0]
         ]);

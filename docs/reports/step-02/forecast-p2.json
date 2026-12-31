@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "origem": "spec do passo 2, parte 2 e total; hashes copiados de documentation-02/forecast-hashes.json. Escrita antes de mudar o codigo do projeto. O caso 8 segue a D-25, decidida nesta sessao depois de um ensaio numa copia.",
+    "portao_saida": 0,
+    "nao_mudam": [
+      "cap4",
+      "cap5",
+      "cap6"
+    ],
+    "porcentagem_contra_a_P1": {
+      "cap4": 0,
+      "cap5": 0,
+      "cap6": 0,
+      "cap7": 17.97,
+      "cap9": 15.64,
+      "cap10": 20.72,
+      "cap11": 14.64,
+      "cap12": 11.21,
+      "cap13": 17.85,
+      "cap14": 50.66,
+      "cap15": 9.46,
+      "cena_video": 63.94
+    },
+    "porcentagem_contra_as_referencias": {
+      "cap4": 0,
+      "cap5": 0,
+      "cap6": 0,
+      "cap7": 32.47,
+      "cap9": 20.85,
+      "cap10": 28.67,
+      "cap11": 27.3,
+      "cap12": 18.57,
+      "cap13": 29.51,
+      "cap14": 53.63,
+      "cap15": 15.96,
+      "cena_video": 63.25
+    },
+    "hashes": {
+      "cap4": "1a0d9527d7c525170ad615f8b3322f6e0497b3f37aae08151745b8c5ac9bacec",
+      "cap5": "532139b29cd3cceae6c922be8a66e9ec5a287af34af0d42bb82eb9410f08124b",
+      "cap6": "b5c787b01ea45b52ad02602a805685d1b58e9a6a4d0e33215049cbb9236d2d0a",
+      "cap7": "dd5c03306b40b4acfc329181f4997997998a26c76f75129abd15fa59ef9776e9",
+      "cap9": "a757e66d59aac4bd25e6aa31295610b37dd72e9cdd82b6d2a4354c3c56311051",
+      "cap10": "f49d767047db541799754972d53d5fbeba157edfd1d9bd9bce93ae812574234c",
+      "cap11": "6034bed8fb9ab9c34157cbaf68ce387a411f5f56baaed59b36dcb53bf9829b9b",
+      "cap12": "12585325ee531932bd7c510664d1d38c78b1d5156138c0ea154b1a48bdbf0cc8",
+      "cap13": "864eb33515f5227babbea9d1fb8b4cd04f8a07680def9904b8ecef633ead1a1d",
+      "cap14": "d9e7919307cd7d3feefd162a4ba6b1eb52609ff47f21a98e402c9722433e7b51",
+      "cap15": "1e7ab00d10a1a0d7d761110d6e227f137f8a9433b9cec98c0303b3c87d1cf891",
+      "cena_video": "14705debc35bd84321ea20d6b51839f1a1b6026ed61581f655cbfd4344d1c15a"
+    },
+    "testes": {
+      "antes": 217,
+      "com_os_testes_novos_e_sem_o_zoom": {
+        "total": 221,
+        "falham": [
+          "an_arbitrary_view_transformation",
+          "the_field_of_view_is_kept_when_the_camera_is_tilted",
+          "the_field_of_view_is_kept_when_the_camera_is_tilted_and_turned",
+          "render_preserves_complete_reflective_scene",
+          "external_scene_render_is_visually_stable"
+        ]
+      },
+      "com_o_zoom": {
+        "total": 221,
+        "falham": []
+      },
+      "com_o_zoom_e_a_parte_x_do_olhar_zerada_numa_copia": {
+        "total": 221,
+        "falham": [
+          "an_arbitrary_view_transformation",
+          "the_field_of_view_is_kept_when_the_camera_is_tilted_and_turned",
+          "the_center_ray_reaches_the_target_at_the_right_distance"
+        ]
+      },
+      "node_passam": 22,
+      "hash_caso_5": "23c7124696353485114cf8f0608f9b774e95310f79fab52c58d21f6daeb9119e",
+      "hash_caso_6": "04a01563ed880b5ebd832df7cfee28a4b1a6de12ce992f9b71cfb7b542b13fc2"
+    },
+    "angulos_em_graus_imagem_201x101_pedido_60": {
+      "esperado": {
+        "horizontal": 59.75,
+        "vertical": 32.05
+      },
+      "formula_do_livro_inclinada_45": {
+        "horizontal": 78.18,
+        "vertical": 44.22
+      },
+      "formula_do_livro_inclinada_e_girada": {
+        "horizontal": 64.78,
+        "vertical": 35.2
+      },
+      "formula_do_livro_reta": {
+        "horizontal": 59.75,
+        "vertical": 32.05
+      }
+    },
+    "referencias_gravadas": 0
+  },
+  "itens": {
+    "cap7": "diferente",
+    "cap9": "diferente",
+    "cap10": "diferente",
+    "cap11": "diferente",
+    "cap12": "diferente",
+    "cap13": "diferente",
+    "cap14": "diferente",
+    "cap15": "diferente",
+    "cena_video": "diferente"
+  }
+}
