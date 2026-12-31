@@ -1,0 +1,71 @@
+{
+  "meta": {
+    "origem": "spec do passo 2, parte 1 (so o R1); hashes copiados de documentation-02/forecast-hashes.json. Escrita antes de mudar o codigo.",
+    "portao_saida": 0,
+    "nao_mudam": [
+      "cap4",
+      "cap5",
+      "cap6"
+    ],
+    "porcentagem_de_pixels": {
+      "cap4": 0,
+      "cap5": 0,
+      "cap6": 0,
+      "cap7": 33.66,
+      "cap9": 22.74,
+      "cap10": 33.13,
+      "cap11": 28.57,
+      "cap12": 20.18,
+      "cap13": 31.67,
+      "cap14": 61.76,
+      "cap15": 19.94,
+      "cena_video": 67.94
+    },
+    "hashes": {
+      "cap4": "1a0d9527d7c525170ad615f8b3322f6e0497b3f37aae08151745b8c5ac9bacec",
+      "cap5": "532139b29cd3cceae6c922be8a66e9ec5a287af34af0d42bb82eb9410f08124b",
+      "cap6": "b5c787b01ea45b52ad02602a805685d1b58e9a6a4d0e33215049cbb9236d2d0a",
+      "cap7": "9dda5eca745eaaf00695b092b8a07b2e376ab4102ca53b606d883997edf7578a",
+      "cap9": "e703d7c663424f8f9c89dcfc14033ccdfbf3a840489a834132617f74163d0afb",
+      "cap10": "e272da9fa23e2bfbfc01811e20f1274cf296e45b19079025f24a4de1dbc7b8e7",
+      "cap11": "4869601bde74000819a0e659e7b1aaf678f32bb2300c273729fc4b6fbd9d239a",
+      "cap12": "fe2e28b61240f25c3a58ad3603c0b22a3d1664f8174f7ebf58375424d5fab9c7",
+      "cap13": "6c532c2d29a204d2dc61691b3840c7d3dedc3bf33477a2e63ebfb0aba5c09ff4",
+      "cap14": "7059defbb30cdaef6110c0feeac4abe33117d10a6c63ece3c6e7550a4541704c",
+      "cap15": "33edc3073a264522b3499fae093a9ab1c381b904b2b32dd71c7e5e2906fa4910",
+      "cena_video": "1d89358f589f115860b575dd1f4dfbc03af4c7eac261743fbb69a7f4010e8fac"
+    },
+    "testes": {
+      "antes": 215,
+      "com_os_testes_novos_e_sem_a_correcao": {
+        "total": 217,
+        "falham": [
+          "an_arbitrary_view_transformation",
+          "the_view_transformation_measures_depth_with_a_tilted_camera",
+          "the_view_transformation_looking_straight_down",
+          "render_preserves_complete_reflective_scene",
+          "external_scene_render_is_visually_stable"
+        ]
+      },
+      "com_a_correcao": {
+        "total": 217,
+        "falham": []
+      },
+      "node_passam": 22,
+      "hash_caso_5": "3a245800d8a37ef12f7a701cf740d3ec5f480e21cf8fe9a8fc4a0ec9c876da87",
+      "hash_caso_6": "f95d2f3a78cf226612a4a0a7dec034d4dfb9af1200f85bc54a5ae72c488d12ff"
+    },
+    "referencias_gravadas": 0
+  },
+  "itens": {
+    "cap7": "diferente",
+    "cap9": "diferente",
+    "cap10": "diferente",
+    "cap11": "diferente",
+    "cap12": "diferente",
+    "cap13": "diferente",
+    "cap14": "diferente",
+    "cap15": "diferente",
+    "cena_video": "diferente"
+  }
+}

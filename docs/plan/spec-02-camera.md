@@ -1,6 +1,6 @@
 # Spec do passo 2: câmera
 
-**Estado:** validada em 2026-12-30. A P1 não começou.
+**Estado:** validada em 2026-12-30. A P1 foi validada em 2026-12-30 ([relatório](../reports/step-02/stop-1.md)); a P2 não começou. Mudou depois de validada: um teste a mais na P2 (D-24).
 **Tamanho:** completo, porque muda 9 das 12 imagens.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Detalhe das medidas: [relatório](../reports/documentation-02/stop-1.md), seções 3 a 8. Decisões: [step-02](decisions/step-02.md).
@@ -18,6 +18,7 @@ Fazer a câmera apontar os raios para o lugar certo e entregar o ângulo de vis�
 - **D-21:** os testes de hash ficam, com valores calculados fora do código.
 - **D-22:** as imagens da raiz esperam o passo 5.
 - **D-23:** o Librarian não é atualizado; o passo 3 fica travado até haver medida nova.
+- **D-24:** a P2 ganha o teste do raio do centro, com a câmera girada e inclinada.
 
 ## Dependências
 Depende do passo 1. Os passos 3, 4 e 6 dependem deste.
@@ -108,8 +109,9 @@ O total não é a soma: o zoom muda de novo pixels que o R1 já mudou.
 | 5 | `render_preserves_complete_reflective_scene`, `src/camera.rs:328` | hash da imagem pequena | P1 e P2 | sim |
 | 6 | `external_scene_render_is_visually_stable`, `src/camera.rs:370` | hash da imagem pequena | P1 e P2 | sim |
 | 7 | `cap4`, `cap5` e `cap6` | `identica` no portão | P1 e P2 | não (guarda) |
+| 8 | Raio do centro, com a câmera girada e inclinada (D-24) | o raio do centro da imagem passa pelo alvo (`to`) | P2 | não com o zoom desligado, que não desvia o centro (guarda); sim com a parte x do olhar estragada na linha 18 |
 
-Todos já rodaram em cópias, com a regra ligada e desligada. [verificado]
+Os casos 1 a 7 já rodaram em cópias, com a regra ligada e desligada. [verificado] O caso 8 entrou depois e ainda não rodou. [previsão]
 
 **De onde vem cada valor**
 - **Caso 1, P1:** o livro, numa [cópia pública](https://www.mkamimura.com/2019/05/Python-Making-a-Scnene-World-View-Transformation-Camera.html).
@@ -139,7 +141,9 @@ Todos já rodaram em cópias, com a regra ligada e desligada. [verificado]
 
   O comentário de cada teste diz a origem do valor, o que ele prova (a imagem não mudou sem aviso) e o que não prova (que ela está certa). **Se o hash sair diferente, parada. O esperado não é trocado pelo obtido.**
 
-**Contagem de testes:** hoje 215; na P1, 217; na P2, 220. O caso 4 são três testes.
+- **Caso 8:** o alvo é escolhido no teste, fora de x = 0 e com `from` também fora; o esperado é o próprio alvo, sem conta que use `view_transform`.
+
+**Contagem de testes:** hoje 215; na P1, 217; na P2, 221. O caso 4 são três testes, e o caso 8, um.
 
 ## Como refazer a conta por ângulos
 Para chegar aos quatro hashes sem usar `view_transform`. Só vale com `up` = (0, 1, 0).
@@ -231,6 +235,7 @@ Nenhum arquivo dele muda, e ele mede outro clone, em `e38254b`. Os valores abaix
 | D-21 | casos 5 e 6; "Como refazer a conta" | os quatro hashes |
 | D-22 | "O que não muda"; "Limites que ficam" | nenhum arquivo da raiz no diff, fora o `CLAUDE.md` |
 | D-23 | "Efeito no Librarian"; P3; `plan.md`, passo 3 | tabela preenchida no fechamento |
+| D-24 | "Casos perigosos e testes"; P2 | caso 8 |
 
 ## Paradas
 
@@ -242,8 +247,8 @@ Nenhum arquivo dele muda, e ele mede outro clone, em `e38254b`. Os valores abaix
 - **Nenhuma referência é gravada. Pare.**
 
 ### P2, zoom, num commit próprio
-- **Previsão:** parte 2 da tabela, contra as imagens da P1; 220 testes passam; hashes da coluna "Depois da P2".
-- **Conferências:** casos 1, 4, 5 e 6, com a regra ligada e desligada; portão com a mesma previsão, saída 0; os 12 hashes; a comparação com as imagens da P1, guardadas antes.
+- **Previsão:** parte 2 da tabela, contra as imagens da P1; 221 testes passam; hashes da coluna "Depois da P2".
+- **Conferências:** casos 1, 4, 5 e 6, com a regra ligada e desligada; caso 8, com a parte x do olhar certa e estragada; portão com a mesma previsão, saída 0; os 12 hashes; a comparação com as imagens da P1, guardadas antes.
 - **Você confere no olho:** o comentário com os valores do livro e a conta; o teste do ângulo falhando com a fórmula do livro, no relatório.
 - **O revisor tenta quebrar:** o ângulo com a imagem em pé; `up` inclinado ou de outro tamanho; uma câmera que funcionava e passou a quebrar.
 - **Nenhuma referência é gravada. Pare.**
@@ -284,7 +289,7 @@ vidro (R2, R3) e tampa do cone continuam com defeito conhecido.
 ```
 
 ## Critério de pronto
-- `cargo test --locked`: 220 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 221 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - Os 12 hashes batem com a coluna "Depois da P2".
 - `cap4`, `cap5` e `cap6` com 0 pixel diferente em todas as paradas.
 - No `cap14`, previsto e medido diferem menos de 1 pixel. Nas outras três, a pessoa confirma o desenho no olho.

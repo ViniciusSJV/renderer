@@ -70,3 +70,11 @@ A medição está no [relatório](../../reports/documentation-02/stop-1.md).
   - a queda de 12% na contagem é registrada como efeito da câmera, não como ganho.
 - **Recusadas:** a pessoa atualizar o Librarian depois do CI verde e antes do passo 3 (a recomendada pelo agente); atualizar antes do push.
 - **Onde entra:** spec do passo 2, "Efeito no Librarian" e fechamento; `plan.md`, linha do passo 3; `status.md`.
+
+## D-24
+**A P2 ganha um teste: numa câmera girada e inclinada, o raio do centro da imagem passa pelo alvo (a pessoa, 2026-12-30; proposta e recomendação do agente, a partir da revisão da P1).**
+- **Por quê (razão do agente, na proposta aceita):** as 9 cenas da régua que usam a câmera ficam em x = 0 e olham para x = 0. Se a parte x do olhar for estragada, só o teste da matriz do livro avisa, e a P2 muda esse teste.
+- **O que ele não pega:** o zoom errado, que não desvia o raio do centro. Para o zoom existe o teste do ângulo (D-19).
+- **Consequência:** a P2 passa de 220 para 221 testes.
+- **Recusada:** deixar um teste só vigiando essa parte.
+- **Onde entra:** spec do passo 2, caso 8, contagem de testes, P2 e critério de pronto.

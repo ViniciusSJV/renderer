@@ -15,7 +15,7 @@ impl Transform for Tuple {
         let orientation = Matrix::from([
             [left.x, left.y, left.z, 0.],
             [true_up.x, true_up.y, true_up.z, 0.],
-            [-forward.x, -forward.x, -forward.z, 0.],
+            [-forward.x, -forward.y, -forward.z, 0.],
             [0., 0., 0., 1.]
         ]);
 
@@ -72,13 +72,49 @@ mod tests_transformations {
 
         let t = from.view_transform(to, up);
 
+        // Passo 2 (D-19): valores do livro, com as 5 casas que ele publica, e nao os que o codigo da.
+        // O teste antigo guardava na terceira linha o resultado do erro da camera.
         let mat4: Matrix<4> = Matrix::from([
-            [-0.5070925528371099, 0.5070925528371099, 0.6761234037828132, -2.366431913239846],
-            [0.7677159338596801, 0.6060915267313263, 0.12121830534626524, -2.8284271247461894],
-            [-0.35856858280031806, -0.35856858280031806, -0.7171371656006361, 2.8685486624025445],
+            [-0.50709, 0.50709, 0.67612, -2.36643],
+            [0.76772, 0.60609, 0.12122, -2.82843],
+            [-0.35857, 0.59761, -0.71714, 0.0],
             [0.0, 0.0, 0.0, 1.0]
         ]);
 
         assert_equivalent!(t, mat4);
+    }
+
+    // Passo 2 (D-1): conta feita a mao. O olhar e (0, -0.8, 0.6) e a origem esta a 5 da camera;
+    // o ponto (0, 1, 0) fica 0.8 mais perto. Olhando ao longo de z, sem inclinar, o erro antigo valia zero e nao aparecia.
+    #[test]
+    fn the_view_transformation_measures_depth_with_a_tilted_camera() {
+        let from = Tuple::point(0., 4., -3.);
+        let to = Tuple::point(0., 0., 0.);
+        let up = Tuple::vector(0., 1., 0.);
+
+        let origin = from.view_transform(to, up) * Tuple::point(0., 0., 0.);
+        let above = from.view_transform(to, up) * Tuple::point(0., 1., 0.);
+
+        assert_equivalent!(origin.z, -5.);
+        assert_equivalent!(above.z, -4.2);
+    }
+
+    // Passo 2 (D-1): conta feita a mao. Lateral (-1, 0, 0), vertical (0, 0, 1), olhar (0, -1, 0), distancia 5.
+    // Com o erro antigo a terceira linha zerava, e a camera quebrava ao inverter a matriz.
+    #[test]
+    fn the_view_transformation_looking_straight_down() {
+        let from = Tuple::point(0., 5., 0.);
+        let to = Tuple::point(0., 0., 0.);
+        let up = Tuple::vector(0., 0., 1.);
+
+        let t = from.view_transform(to, up);
+
+        assert!(t.is_invertible());
+        assert_equivalent!(t, Matrix::from([
+            [-1., 0., 0., 0.],
+            [0., 0., 1., 0.],
+            [0., 1., 0., -5.],
+            [0., 0., 0., 1.]
+        ]));
     }
 }

@@ -350,8 +350,11 @@ mod tests_camera {
                 }
             }
         }
+        // Passo 2 (D-21): valor calculado com a matriz da camera feita por angulos, sem usar view_transform;
+        // a conta esta na spec do passo 2. Prova que a imagem nao mudou sem aviso, e nao que ela esta certa.
+        // Se falhar, nao troque o esperado pelo obtido: refaca a conta.
         assert_eq!(format!("{:x}", digest.finalize()),
-            "5be617744dc1fdae56449414e5b77dc806cf42bfcd01078d42b112c4f85be9bb");
+            "3a245800d8a37ef12f7a701cf740d3ec5f480e21cf8fe9a8fc4a0ec9c876da87");
     }
 
     #[test]
@@ -388,6 +391,9 @@ mod tests_camera {
         let second = digest(&camera.render(world));
 
         assert_eq!(first, second);
-        assert_eq!(first, "f8f450596cf93972fc99ffee22cbaf4126055156ac3a511170f0088bcae4abf6");
+        // Passo 2 (D-21): valor calculado com a matriz da camera feita por angulos, sem usar view_transform;
+        // a conta esta na spec do passo 2. Prova que a imagem nao mudou sem aviso, e nao que ela esta certa.
+        // Se falhar, nao troque o esperado pelo obtido: refaca a conta.
+        assert_eq!(first, "f95d2f3a78cf226612a4a0a7dec034d4dfb9af1200f85bc54a5ae72c488d12ff");
     }
 }

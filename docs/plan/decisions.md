@@ -27,5 +27,6 @@
 | D-21 | Os dois testes de hash ficam; valor trocado nos dois commits, com origem de fora do código | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-21) |
 | D-22 | Imagens da raiz regravadas uma vez, depois do passo 5 e antes do pull request para a `master` | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-22) |
 | D-23 | O Librarian não é atualizado no passo 2; o passo 3 só começa com medida nova | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-23) |
+| D-24 | A P2 ganha um teste: numa câmera girada e inclinada, o raio do centro passa pelo alvo; 221 testes | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-24) |
 
 O próximo número livre está em [inbox.md](inbox.md).

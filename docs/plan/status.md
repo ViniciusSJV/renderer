@@ -3,10 +3,16 @@
 **Atualizado em:** 2026-12-30. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 2, câmera: P1 da [spec](spec-02-camera.md), validada em 2026-12-30. Só começa com autorização da pessoa.
+1. Passo 2, câmera: P2 da [spec](spec-02-camera.md), o zoom, com o teste a mais da D-24. Só começa com autorização da pessoa.
 
 ## Em andamento
-Passo 2, com a documentação validada: [medição](../reports/documentation-02/stop-1.md) e [spec](../reports/documentation-02/stop-2.md). Nenhum código mudou.
+Passo 2. Documentação validada: [medição](../reports/documentation-02/stop-1.md) e [spec](../reports/documentation-02/stop-2.md).
+
+| Parada | Estado | Relatório |
+|---|---|---|
+| P1, R1 | validada em 2026-12-30, com commit e sem push. 217 testes; portão com saída 0; as 9 cenas mudaram como previsto | [P1](../reports/step-02/stop-1.md) |
+| P2, zoom | não começou | |
+| P3, referências | não começou; até lá, o portão sem a previsão das 9 reprova | |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -25,7 +31,6 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Defeito | Onde | Passo |
 |---|---|---|
-| R1: a câmera usa `-forward.x` no lugar de `-forward.y`; um teste protege o erro | `src/transformations.rs:18`, `:78` | 2 |
 | O zoom abre quando a câmera inclina: pede 60 graus e entrega 78, inclinada a 45 e com o R1 corrigido (D-19) | `src/transformations.rs:12-13` | 2 |
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
@@ -86,8 +91,9 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Linux x86-64, commit `e38254b`: `cap7`, `cap9`, `cap10` contra as versionadas | mesma contagem de pixels diferentes do Windows: 52, 18 e 3,1%. Contagem igual não prova pixels iguais | a pessoa, fora daqui; não conferido pelo agente |
 | As 12 cenas da régua, commit `165ff90`: Linux do GitHub, Windows do GitHub e Windows local | os 12 hashes iguais nos três, com os 64 caracteres; imagens abertas e conferidas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125)). Medido na sessão do push da D-17 | CI e agente, 2026-12-29 |
 | Referências da régua, commit `7c84b7f`: Linux e Windows do GitHub | `regua` verde nos dois: as 12 cenas `identica`, com tolerância zero ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894)) | CI, 2026-12-30 |
+| Linux x86-64, Rust 1.98.1, cópia do `7c84b7f` com as duas linhas da spec do passo 2: as 12 cenas e os quatro hashes de teste | as 12 cenas deram os hashes previstos na parte 1 e no total, comparados pelos 12 primeiros caracteres; os quatro hashes dos testes bateram inteiros. **O CI continua sendo a prova** | a pessoa, 2026-12-30, fora daqui; não conferido pelo agente |
 | Portão no GitHub: compilar e medir | Linux 1 min 42 s; Windows 2 min 28 s | CI, 2026-12-30 |
-| Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base; cerca de 54 s | agente, 2026-12-30 |
+| Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base, no commit `7c84b7f`; cerca de 54 s | agente, 2026-12-30 |
 | `cena_video` em 2048x1080, 24 threads, Windows | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
 
 ## Dados fora do Git
