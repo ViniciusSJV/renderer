@@ -1,23 +1,26 @@
 # Estado em uma página
 
-**Atualizado em:** 2026-12-29. Limite: 150 linhas. O histórico fica nos relatórios.
+**Atualizado em:** 2026-12-30. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 1, P3 da [spec](spec-01-gate.md): validada. Falta: o pedido de push da D-17; depois do CI, a P4.
+1. Passo 1, P4 da [spec](spec-01-gate.md), o fechamento: referências e linha de base gravadas. Validada. Falta: o CI verde em todos os jobs. Só então o passo fecha.
+2. Depois: a spec do passo 2, câmera.
 
 ## Em andamento
 | Parada | O quê | Estado |
 |---|---|---|
-| Passo 1, P3 | [régua e CI](../reports/step-01/stop-3.md) | validada; o hash entra no próximo commit |
-| Passo 1, P2 | [aviso de cor inválida](../reports/step-01/stop-2.md) | validada, `b58fb0b`, sem push |
-| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada, `52583b5`, sem push |
-| Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada, `26dff0b`, sem push |
+| Passo 1, P4 | [fechamento](../reports/step-01/stop-4.md) | validada; espera o CI verde |
+| Passo 1, push da D-17 | [run do CI](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125), commit `165ff90` | `testes`, `sistemas` e `historico` verdes; `regua` vermelha nos dois sistemas, só por saída 3, com 12 `sem_referencia`: o aceito pela D-17 |
+| Passo 1, P3 | [régua e CI](../reports/step-01/stop-3.md) | validada, `165ff90`, com push |
+| Passo 1, P2 | [aviso de cor inválida](../reports/step-01/stop-2.md) | validada, `b58fb0b`, com push |
+| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada, `52583b5`, com push |
+| Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada, `26dff0b`, com push |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
 |---|---|---|---|
-| Preparação, P2 (base) | 2026-12-29 | `49b18d0`, sem push; não há CI | [base](../reports/step-00/stop-2.md) |
-| Preparação, P1 (mapa) | 2026-12-29 | `897a821`, sem push; não há CI | [mapa](../reports/mapping/01-render-flow.md) |
+| Preparação, P2 (base) | 2026-12-29 | `49b18d0`, com push; não havia CI | [base](../reports/step-00/stop-2.md) |
+| Preparação, P1 (mapa) | 2026-12-29 | `897a821`, com push; não havia CI | [mapa](../reports/mapping/01-render-flow.md) |
 
 ## Congelado
 Lista no [CLAUDE.md](../../CLAUDE.md).
@@ -39,14 +42,16 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Defeito | Onde | Passo |
 |---|---|---|
-| R4: 5 das 11 imagens dos capítulos não saem iguais hoje | seção 4 do mapa | 1 |
+| R4: 4 das 11 imagens versionadas dos capítulos não saem iguais hoje; o `cap6` foi corrigido na P1 | seção 4 do mapa | nenhum; limite aceito na spec do passo 1 |
 | `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap7.rs:72` | nenhum |
 | O fim de linha do PPM só é testado em imagem pequena; a régua só vê a falta do último | `src/canvas.rs:225` | nenhum; limite aceito na P1 |
 | Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, antes de mexer |
 | Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | 3 |
 | `t` NaN quebra a ordenação | `src/intersection.rs:115` | 3 |
 | Esfera com raio diferente de 1 sai com o tamanho errado | `src/sphere.rs:36` | 5 |
-| Tampa do cone errada fora da altura 1 (muda o `cap14`) | `src/cone.rs:30` | 5 |
+| Tampa do cone errada fora da altura 1 (muda o `cap14`; a referência guarda a borda quebrada) | `src/cone.rs:30` | 5 |
+| Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 6 pixels do `cap13` | `src/cone.rs:108`, `:110`; `src/cylinder.rs:104`, `:106` | 5, proposto pelo agente |
+| Granulado na base do cubo de vidro do `cap12`, em duas áreas (x 150 a 390, y 720 a 800; x 780 a 963, y 690 a 750): a base está na altura do chão. **O passo 3 pode mudar esses pixels** se mudar a ordem das contas [previsão]. Não corrigir agora (a pessoa, 2026-12-30) | `caps/cap12.rs:56` | sem passo; atenção no 3 |
 | Cone: ponto errado em raio paralelo à lateral | `src/cone.rs:73` | 5 |
 | Objeto muito pequeno (escala 0.02) quebra o programa | `src/matrix.rs:190`, `:195-197` | 6 |
 | Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 (D-15) | `src/color.rs:26` | a conta que gera a cor inválida, 6 |
@@ -56,14 +61,17 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 - Os `count!()` ficam nas funções que o passo 3 vai acelerar. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
 
 ## Medidas que valem hoje
+**As referências guardam o que o código desenha hoje, não o que é certo** (a pessoa, 2026-12-30). Nove das 12 têm defeito conhecido; a lista está no [relatório da P4](../reports/step-01/stop-4.md), seção 4.
+
 | O quê | Resultado | Quem mediu |
 |---|---|---|
 | Linux e Windows, commit `e38254b`: vidro-4k (`librarian_measure`), `cena_video` em 1920x1080 e `cap11` | mesmo SHA256 | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap4`, `cap5`, `cap12` a `cap15` | iguais às imagens versionadas, como no Windows | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap6` com `false` | igual ao `cap6.ppm` versionado, como no Windows | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap7`, `cap9`, `cap10` contra as versionadas | mesma contagem de pixels diferentes do Windows: 52, 18 e 3,1%. Contagem igual não prova pixels iguais | a pessoa, fora daqui; não conferido pelo agente |
-| `cena_video` em 480x270 no Linux | não comparada; o CI compara no push da D-17 | |
-| Portão deste projeto, Windows, 24 threads | saída 3: 12 cenas `sem_referencia`, hashes iguais aos da P2; cerca de 54 s | agente, 2026-12-29 |
+| As 12 cenas da régua, commit `165ff90`: Linux do GitHub, Windows do GitHub e Windows local | os 12 hashes iguais nos três, com os 64 caracteres; imagens abertas e conferidas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125)). Medido numa sessão anterior e não reconferido na P4: a prova será a `regua` verde nos dois sistemas depois do push | CI e agente, 2026-12-29 |
+| Portão no GitHub: compilar e medir | Linux 1 min 54 s; Windows 2 min 30 s | CI, 2026-12-29 |
+| Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base; cerca de 54 s | agente, 2026-12-30 |
 | `cena_video` em 2048x1080, 24 threads, Windows | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
 
 ## Dados fora do Git

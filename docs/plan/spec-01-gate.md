@@ -1,6 +1,6 @@
 # Spec do passo 1: CI, referências e portão
 
-**Estado:** validada em 2026-12-29.
+**Estado:** validada em 2026-12-29. P1 a P3 feitas; P4 espera o "validado" e o CI verde.
 **Tamanho:** completo, porque cria a linha de base que todos os outros passos usam.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Detalhe das medidas: [relatório](../reports/documentation-01/stop-1.md), seções 3 a 8. Decisões: [step-01](decisions/step-01.md).
@@ -90,6 +90,7 @@ Um arquivo, `.github/workflows/ci.yml`, a cada push e pull request, só com perm
 
 - `sistemas` roda mesmo se `regua` falhar. A falha de um sistema não cancela o outro.
 - `testes` e `regua` são separados para o run da D-17 mostrar, pelo nome do job, qual falhou.
+- **Node:** o que vem na máquina do GitHub, sem versão fixa. Cada job escreve no log qual rodou (pedido da pessoa, feito na P4, em commit separado).
 - **Rust:** o CI instala o 1.98.1 na máquina do GitHub, porque a imagem dela traz outro. Nada muda na máquina da pessoa.
 
 **A conferência do histórico** olha cada commit alcançável:
@@ -170,7 +171,7 @@ A mudança atinge 13.487 pixels (10,41%), com diferença máxima de 250, e só n
 
 ## Limites que ficam
 - **A trava não prova quem aprovou.** Quem trocar o PNG e o registro juntos, num commit separado, passa no CI. A última trava é a pessoa olhar esse commit.
-- **As referências nascem com erros conhecidos:** câmera (R1), saída do vidro em malha (R2) e sombra do vidro (R3). "Idêntica" quer dizer igual à referência, não certa.
+- **As referências nascem com erros conhecidos:** câmera (R1), saída do vidro em malha (R2), sombra do vidro (R3) e tampa do cone, no `cap14`. Atingem nove das 12 cenas ([P4](../reports/step-01/stop-4.md), seção 4). "Idêntica" quer dizer igual à referência, não certa.
 - **O `cap7` grava `cap8.ppm`** (`caps/cap7.rs:72`). A régua usa o nome do programa.
 - **R4:** 4 imagens versionadas continuam sem bater com o código: `cap8.ppm`, `cap9.ppm`, `cap10.ppm` e `cap11-final-fresnel-effect.png`. Elas não são referência.
 - **Segunda mudança na mesma cena, dentro de um passo:** a categoria não vê. Cada relatório de parada guarda os hashes e os compara com os da parada anterior.
