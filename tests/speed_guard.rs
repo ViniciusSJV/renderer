@@ -1,0 +1,353 @@
+// Passo 3 (D-27): estes testes existem antes das mudancas de velocidade, porque os 221 de antes deixavam
+// passar a maioria dos erros plantados na medicao. Cada um guarda o que uma das mudancas pode estragar.
+use std::panic::{catch_unwind, AssertUnwindSafe};
+use renderer::{assert_equivalent, equivalent::Equivalence};
+use renderer::{camera::Camera, color::Color, cone::Cone, cube::Cube, cylinder::Cylinder, groups::Groups};
+use renderer::{lights::Light, materials::Material, matrix::Matrix};
+use renderer::{obj::{build_bvh, load_bvh_smooth}, object::{Intersectable, Object}};
+use renderer::{plane::Plane, ray::Ray, sphere::Sphere, triangle::Triangle, tuple::Tuple, world::World};
+
+/// Sorteio de -1 a 1. A semente e fixa em cada teste: todo sistema testa os mesmos numeros.
+fn random(seed: &mut u64) -> f64 {
+    *seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+    (*seed >> 11) as f64 / (1u64 << 53) as f64 * 2. - 1.
+}
+
+fn red() -> Color { Color::new(1., 0., 0.) }
+fn blue() -> Color { Color::new(0., 0., 1.) }
+fn lamp(z: f64) -> Light { Light::point_light(Tuple::point(0., 0., z), Color::white()) }
+
+/// So a cor do objeto, sem luz nem sombra.
+fn glow(color: Color) -> Material {
+    let mut material = Material::phong();
+    material.color = color;
+    material.ambient = 1.;
+    material.diffuse = 0.;
+    material.specular = 0.;
+    material
+}
+
+/// Triangulo de pe, que o eixo z atravessa.
+fn wall(z: f64) -> Object {
+    Triangle::new(Tuple::point(-5., -5., z), Tuple::point(5., -5., z), Tuple::point(0., 5., z)).into()
+}
+
+fn painted(mut object: Object, color: Color) -> Object { object.set_material(glow(color)); object }
+fn moved(mut object: Object, transform: Matrix<4>) -> Object { object.set_transform(transform); object }
+fn shift(x: f64, y: f64, z: f64) -> Matrix<4> { Matrix::translation(Tuple::vector(x, y, z)) }
+
+fn world_of(objects: Vec<Object>, groups: Vec<Groups>) -> World {
+    let mut world = World::new(objects, vec![lamp(9.)]);
+    world.groups = groups;
+    world
+}
+
+#[test]
+fn mesh_in_the_world_is_drawn_and_shadows_only_between_point_and_light() {
+    let mut triangle = wall(0.);
+    triangle.set_material(glow(red()));
+    let mut mesh = Groups::from(vec![triangle]);
+    mesh.transform = Matrix::translation(Tuple::vector(0., 0., 5.));
+    let world = world_of(vec![], vec![mesh]);
+
+    let ray = Ray::new(Tuple::point(0., 0., 1.), Tuple::vector(0., 0., 1.));
+    assert_equivalent!(world.color_at(ray, 1), red());
+
+    let shadowed = |point: f64, light: f64| world.is_shadowed(Tuple::point(0., 0., point), lamp(light));
+    assert!(shadowed(1., 10.), "malha entre o ponto e a luz");
+    assert!(shadowed(1., 5.5), "malha quase na luz");
+    assert!(!shadowed(1., 4.), "malha depois da luz");
+    assert!(!shadowed(6., 10.), "malha atras do ponto");
+}
+
+#[test]
+fn mesh_shadow_is_the_same_as_testing_every_triangle() {
+    let mut seed = 7;
+    let mut point = |size: f64| Tuple::point(random(&mut seed) * size, random(&mut seed) * size, random(&mut seed) * size);
+    let origin = Tuple::point(0., 0., 0.);
+    let triangles: Vec<Object> = (0..150).map(|_| {
+        let a = point(3.);
+        Triangle::new(a, a + (point(0.8) - origin), a + (point(0.8) - origin)).into()
+    }).collect();
+    let transform = Matrix::translation(Tuple::vector(1., 0.5, -1.)) * Matrix::rotation_y(0.7);
+    let mut mesh = build_bvh(triangles.clone());
+    mesh.transform = transform;
+    let world = world_of(vec![], vec![mesh]);
+
+    let (mut shadows, inverse) = (0, transform.inverse());
+    for i in 0..2000 {
+        let (from, light) = (point(4.), point(4.));
+        let distance = (light - from).length();
+        let ray = Ray::new(from, (light - from).normalize()).set_transform(inverse);
+        let expected = triangles.iter().any(|t| t.local_intersect(ray).data.iter().any(|x| x.t > 0. && x.t < distance));
+        assert_eq!(world.is_shadowed(from, Light::point_light(light, Color::white())), expected, "raio {i}");
+        shadows += expected as i32;
+    }
+    assert!(shadows > 200 && shadows < 1800, "o sorteio precisa ter sombra e luz: {shadows} sombras em 2000");
+}
+
+#[test]
+fn on_a_tie_the_first_object_of_the_world_wins() {
+    let plane = |color| { let mut plane = Plane::default(); plane.set_material(glow(color)); Object::from(plane) };
+    let ray = Ray::new(Tuple::point(0., 1., 0.), Tuple::vector(0., -1., 0.));
+    assert_equivalent!(world_of(vec![plane(red()), plane(blue())], vec![]).color_at(ray, 1), red());
+    assert_equivalent!(world_of(vec![plane(blue()), plane(red())], vec![]).color_at(ray, 1), blue());
+}
+
+// Passo 3 (D-4, D-7): bits, e nao "quase igual". Multiplicar por 1/determinante muda 8635 pixels do cap12.
+#[test]
+fn the_inverse_has_the_same_bits_as_cofactor_over_determinant() {
+    let (mut seed, mut checked) = (11, 0);
+    for i in 0..500 {
+        let mut m = Matrix::identity();
+        for row in 0..4 {
+            for column in 0..4 {
+                // Metade tem a ultima linha 0 0 0 1, como todo transform de cena.
+                m.data[row][column] = if row == 3 && i % 2 == 0 { (column == 3) as u8 as f64 } else { random(&mut seed) * 5. };
+            }
+        }
+        if !m.is_invertible() { continue; }
+        checked += 1;
+        let (inverse, determinant) = (m.inverse(), m.determinant());
+        for row in 0..4 {
+            for column in 0..4 {
+                let expected = m.cofactor(row, column) / determinant;
+                assert_eq!(inverse.data[column][row].to_bits(), expected.to_bits(), "matriz {i}, linha {column}, coluna {row}");
+            }
+        }
+    }
+    assert!(checked > 450, "so {checked} matrizes conferidas");
+}
+
+#[test]
+fn a_smooth_triangle_blends_its_three_normals() {
+    let (a, b, c) = (Tuple::point(0., 0., 0.), Tuple::point(4., 0., 0.), Tuple::point(0., 2., 0.));
+    let (na, nb, nc) = (Tuple::vector(0., 0., 1.), Tuple::vector(1., 0., 0.), Tuple::vector(0., 1., 0.));
+    let triangle = Triangle::smooth(a, b, c, na, nb, nc);
+    assert_equivalent!(triangle.normal_at(a), na);
+    assert_equivalent!(triangle.normal_at(b), nb);
+    assert_equivalent!(triangle.normal_at(c), nc);
+    assert_equivalent!(triangle.normal_at(Tuple::point(2., 0., 0.)), Tuple::vector(1., 0., 1.).normalize());
+
+    // O mesmo triangulo lido de arquivo, girado um quarto de volta em z e levado a z = 3.
+    let file = std::env::temp_dir().join(format!("speed-guard-{}.obj", std::process::id()));
+    std::fs::write(&file, "v 0 0 0\nv 4 0 0\nv 0 2 0\nvn 0 0 1\nvn 1 0 0\nvn 0 1 0\nf 1//1 2//2 3//3\n").unwrap();
+    let transform = Matrix::translation(Tuple::vector(0., 0., 3.)) * Matrix::rotation_z(std::f64::consts::PI / 2.);
+    let mesh = load_bvh_smooth(file.to_str().unwrap(), Material::phong(), transform);
+    std::fs::remove_file(&file).unwrap();
+    assert_equivalent!(mesh[0].normal_at(Tuple::point(0., 4., 3.)), Tuple::vector(0., 1., 0.));
+    assert_equivalent!(mesh[0].normal_at(Tuple::point(-2., 0., 3.)), Tuple::vector(-1., 0., 0.));
+}
+
+/// A mensagem da quebra ao perguntar pela sombra, ou `None` se nao quebrou.
+fn shadow_panic(world: &World) -> Option<String> {
+    let ask = AssertUnwindSafe(|| world.is_shadowed(Tuple::point(0., 0., 1.), lamp(9.)));
+    let error = catch_unwind(ask).err()?;
+    let text = error.downcast_ref::<&str>().map(|s| s.to_string());
+    Some(text.or_else(|| error.downcast_ref::<String>().cloned()).unwrap_or_default())
+}
+
+// Passo 3 (D-31, D-34): `t` NaN no raio de sombra quebra o programa; nunca vira "sem sombra" calado.
+// Cada mundo e montado duas vezes, e so o numero `x` muda: com NaN quebra, com -5 nao. Assim a causa
+// da quebra e o NaN, e nao outra coisa do mundo.
+#[test]
+fn a_nan_t_with_nothing_blocking_the_light_breaks_the_program() {
+    let mesh = |x: f64, z: f64| {
+        let triangle = |z: f64| Triangle::new(Tuple::point(x, -5., z), Tuple::point(5., -5., z), Tuple::point(-5., 5., z)).into();
+        Groups::from(vec![triangle(z), triangle(z + 1.)])
+    };
+    let cases: [(&str, &dyn Fn(f64) -> World); 5] = [
+        ("esfera", &|x| world_of(vec![moved(Sphere::default().into(), shift(x, 0., 0.))], vec![])),
+        ("plano", &|x| world_of(vec![moved(Plane::default().into(), shift(x, 0., 0.)), wall(20.)], vec![])),
+        ("malha com transform", &|x| {
+            let mut group = Groups::from(vec![wall(0.), wall(1.)]);
+            group.transform = Matrix::translation(Tuple::vector(x, 0., 0.));
+            world_of(vec![], vec![group])
+        }),
+        ("vertice", &|x| world_of(vec![], vec![mesh(x, 5.)])),
+        // Pular a caixa pela distancia calaria este NaN.
+        ("vertice em caixa depois da luz", &|x| world_of(vec![], vec![Groups::from_subgroups(vec![mesh(x, 30.)])])),
+    ];
+    for (name, world) in cases {
+        assert_eq!(shadow_panic(&world(-5.)), None, "{name}: quebrou sem NaN");
+        let message = shadow_panic(&world(f64::NAN)).unwrap_or_else(|| panic!("{name}: o NaN foi calado"));
+        // A primeira e a de hoje, da ordenacao, que so falha com NaN. A segunda e a da P6 (D-34).
+        let expected = ["called `Option::unwrap()` on a `None` value", "t NaN no raio de sombra"];
+        assert!(expected.contains(&message.as_str()), "{name}: quebrou por outro motivo: {message}");
+    }
+}
+
+// Passo 3 (D-34): a caixa do plano em grupo e errada, so de -1 a 1 (R6). Pular a caixa pela distancia
+// apagaria esta sombra: o raio corta o plano em x = -4, a luz esta em x = -3 e a caixa comeca em x = -1.
+#[test]
+fn a_plane_in_a_group_makes_shadow_even_before_its_box() {
+    let world = world_of(vec![], vec![Groups::from(vec![Plane::default().into()])]);
+    let light = Light::point_light(Tuple::point(-3., -0.2, 0.), Color::white());
+    assert!(world.is_shadowed(Tuple::point(-6., 0.4, 0.), light));
+}
+
+// Passo 3 (D-37): daqui para baixo, as conferencias que entraram depois da revisao da P1. Cada uma pega
+// um erro que passava pelos 228 testes.
+
+#[test]
+fn every_pixel_is_painted_in_any_image_size() {
+    let ball = moved(Sphere::default().into(), Matrix::scaling(Tuple::vector(20., 20., 20.)));
+    let world = world_of(vec![ball], vec![]);
+    for (width, height) in [(1, 1), (1, 7), (7, 1), (3, 17), (17, 3), (5, 9)] {
+        let camera = Camera::new(width, height, 1.);
+        let canvas = camera.render(world.clone());
+        for x in 0..width {
+            for y in 0..height {
+                let expected = world.color_at(camera.ray_from_pixel(x, y), 4);
+                assert_eq!(canvas.get_pixel_color(x, y), expected, "{width}x{height}, pixel {x},{y}");
+            }
+        }
+    }
+}
+
+// Passo 3 (D-37): o atalho da P3 so vale para a identidade exata, e a normal sai com comprimento 1.
+#[test]
+fn only_the_exact_identity_may_skip_the_transform() {
+    let down = |x: f64, y: f64| Ray::new(Tuple::point(x, y, 0.), Tuple::vector(0., -1., 0.));
+    // Menor que EPSILON: "quase igual" chamaria de identidade.
+    let small = shift(0., 0.000004, 0.);
+    assert_eq!(moved(Plane::default().into(), small).intersect(down(0., 1.)).data[0].t, 1. - 0.000004);
+    let mut group = Groups::from(vec![Plane::default().into()]);
+    group.transform = small;
+    assert_eq!(group.intersect(down(0., 1.)).data[0].t, 1. - 0.000004);
+    // Diagonal 1 e sem translacao, mas inclinado.
+    let leaning = Matrix::shearing(0., 0., 1., 0., 0., 0.);
+    assert_equivalent!(moved(Plane::default().into(), leaning).intersect(down(2., 5.)).data[0].t, 3.);
+    for shape in [Object::from(Cone::default()), Cylinder::default().into(), Cube::default().into()] {
+        assert_equivalent!(shape.normal_at(Tuple::point(0.9, 0.5, 0.2)).length(), 1.);
+    }
+}
+
+#[test]
+fn each_light_has_its_own_shadow() {
+    let blocker = moved(Sphere::default().into(), shift(0., 5., -5.));
+    let color = |lights: Vec<Light>| {
+        let mut world = world_of(vec![Sphere::default().into(), blocker], vec![]);
+        world.lights = lights;
+        world.color_at(Ray::new(Tuple::point(0., 0., -5.), Tuple::vector(0., 0., 1.)), 1)
+    };
+    let light = |x: f64, y: f64, z: f64| Light::point_light(Tuple::point(x, y, z), Color::white());
+    // Livre, tapada e atras da superficie, em todos os pares e ordens.
+    let lights = [light(3., 0., -9.), light(0., 10., -9.), light(0., 0., 9.)];
+    for a in lights {
+        for b in lights {
+            assert_equivalent!(color(vec![a, b]), color(vec![a]) + color(vec![b]));
+        }
+    }
+}
+
+#[test]
+fn shadow_looks_at_every_t_of_every_object() {
+    let shadowed = |world: World, point: f64| world.is_shadowed(Tuple::point(0., 0., point), lamp(9.));
+    // De dentro da forma, o primeiro `t` fica atras do ponto e o segundo tapa a luz.
+    let mut can = Cylinder::default();
+    (can.minimum, can.maximum, can.closed) = (-1., 1., true);
+    for shape in [Object::from(Sphere::default()), Cube::default().into(), can.into()] {
+        assert!(shadowed(world_of(vec![shape], vec![]), 0.1));
+        assert!(shadowed(world_of(vec![], vec![Groups::from(vec![shape])]), 0.1));
+    }
+    // Uma parede depois da luz nao encerra a busca: a outra tapa a luz.
+    let (far, near) = (wall(20.), wall(5.));
+    let group = |object: Object| Groups::from(vec![object]);
+    assert!(shadowed(world_of(vec![far, near], vec![]), 1.));
+    assert!(shadowed(world_of(vec![near, far], vec![]), 1.));
+    assert!(shadowed(world_of(vec![], vec![Groups::from(vec![far, near])]), 1.));
+    assert!(shadowed(world_of(vec![], vec![group(far), group(near)]), 1.));
+    assert!(shadowed(world_of(vec![far], vec![group(near)]), 1.));
+    assert!(shadowed(world_of(vec![near], vec![group(far)]), 1.));
+}
+
+#[test]
+fn objects_and_groups_compete_for_the_same_hit() {
+    let ray = Ray::new(Tuple::point(0., 0., 1.), Tuple::vector(0., 0., 1.));
+    let color = |object: f64, group: f64| {
+        world_of(vec![painted(wall(object), red())], vec![Groups::from(vec![painted(wall(group), blue())])]).color_at(ray, 1)
+    };
+    assert_equivalent!(color(3., 5.), red());
+    assert_equivalent!(color(5., 3.), blue());
+    assert_equivalent!(color(5., 5.), red()); // empate: o objeto vem antes do grupo
+}
+
+#[test]
+fn a_scaled_group_keeps_the_distances_of_the_world() {
+    for size in [0.25, 4.] {
+        let mut group = Groups::from(vec![moved(wall(0.), shift(0., 0., 5. / size))]);
+        group.transform = Matrix::scaling(Tuple::vector(size, size, size));
+        let ray = Ray::new(Tuple::point(0., 0., 1.), Tuple::vector(0., 0., 1.));
+        assert_equivalent!(group.intersect(ray).data[0].t, 4.);
+        let world = world_of(vec![], vec![group]);
+        assert!(world.is_shadowed(Tuple::point(0., 0., 1.), lamp(6.)));
+        assert!(!world.is_shadowed(Tuple::point(0., 0., 1.), lamp(4.)));
+    }
+}
+
+// Passo 3 (D-37): `n1` e `n2` precisam da lista inteira, inclusive do que ficou atras do olho.
+#[test]
+fn from_inside_the_glass_a_slanted_ray_is_fully_reflected() {
+    let mut glass = Material::glass();
+    (glass.ambient, glass.diffuse, glass.specular, glass.reflective) = (0., 0., 0., 0.);
+    let mut ball = Object::from(Sphere::default());
+    ball.set_material(glass);
+    let world = world_of(vec![ball, painted(wall(5.), red())], vec![]);
+    let look = |y: f64| world.color_at(Ray::new(Tuple::point(0., y, 0.), Tuple::vector(0., 0., 1.)), 4);
+    assert_equivalent!(look(0.), red());
+    assert_equivalent!(look(0.8), Color::black());
+}
+
+// Passo 3 (D-37): o limite da P4 e zero. A luz quase rente ainda ilumina: 0,5 de altura em 1000 de distancia.
+#[test]
+fn a_grazing_light_still_lights_the_surface() {
+    let mut floor = Object::from(Plane::default());
+    let mut material = glow(Color::white());
+    (material.ambient, material.diffuse) = (0., 1.);
+    floor.set_material(material);
+    let mut world = world_of(vec![floor], vec![]);
+    world.lights = vec![Light::point_light(Tuple::point(1000., 0.5, 0.), Color::white())];
+    let red = world.color_at(Ray::new(Tuple::point(0., 1., 0.), Tuple::vector(0., -1., 0.)), 1).red;
+    assert!((red - 0.0005).abs() < 0.0000001, "{red}");
+}
+
+/// Passo 3 (D-37): copia congelada da conta da inversa em `387e27a`, antes da P7. Nao chama nada de
+/// `src/matrix.rs`, porque o esperado nao pode sair do codigo testado. **Nao acompanha mudanca la.**
+fn frozen_inverse(m: [[f64; 4]; 4]) -> [[f64; 4]; 4] {
+    let without = |skip: usize| { let mut kept = (0..4).filter(move |i| *i != skip); [(); 3].map(|_| kept.next().unwrap()) };
+    let cofactor = |row: usize, column: usize| {
+        let ([a, b, c], [i, j, k]) = (without(row), without(column));
+        let minor = ((m[a][i] * ((m[b][j] * m[c][k]) - (m[b][k] * m[c][j])))
+            + (m[a][j] * -((m[b][i] * m[c][k]) - (m[b][k] * m[c][i]))))
+            + (m[a][k] * ((m[b][i] * m[c][j]) - (m[b][j] * m[c][i])));
+        if (row + column) % 2 == 0 { minor } else { -minor }
+    };
+    let determinant = (((m[0][0] * cofactor(0, 0)) + (m[0][1] * cofactor(0, 1))) + (m[0][2] * cofactor(0, 2))) + (m[0][3] * cofactor(0, 3));
+    let mut inverse = [[0.; 4]; 4];
+    for row in 0..4 {
+        for column in 0..4 {
+            inverse[column][row] = cofactor(row, column) / determinant;
+        }
+    }
+    inverse
+}
+
+#[test]
+fn the_inverse_has_the_same_bits_as_the_frozen_math() {
+    let mut seed = 11;
+    for i in 0..500 {
+        let mut m = Matrix::identity();
+        for row in 0..4 {
+            for column in 0..4 {
+                if row < 3 || i % 2 == 1 { m.data[row][column] = random(&mut seed) * 5.; }
+            }
+        }
+        let (inverse, expected) = (m.inverse().data, frozen_inverse(m.data));
+        for row in 0..4 {
+            for column in 0..4 {
+                assert_eq!(inverse[row][column].to_bits(), expected[row][column].to_bits(), "matriz {i}, linha {row}, coluna {column}");
+            }
+        }
+    }
+}

@@ -1,0 +1,28 @@
+{
+  "meta": {
+    "origem": "D-37: entram as 9 conferencias. Escrita antes de compilar o arquivo final e de rodar os 17 erros que so o revisor tinha rodado. Nao vai para o portao, que roda sem previsao.",
+    "testes": "237 no codigo de hoje e em cada etapa do prototipo, de P2 a P8",
+    "portao": "saida 0, 12 identica",
+    "dez_erros": "os mesmos testes da primeira rodada, mais conferencias novas",
+    "treze_erros": "cada um pego pela conferencia da tabela do relatorio"
+  },
+  "dezessete_erros": {
+    "R1 largura 0 quebra": "ninguem",
+    "R2 transform do filho ignorado": "escala do grupo",
+    "R3 transform do subgrupo ignorado": "ninguem",
+    "R4 tampa do cone testada antes do retorno": "ninguem",
+    "R5 grupos antes dos objetos": "objeto e grupo",
+    "R6 ordenar antes de juntar os grupos": "objeto e grupo",
+    "R7 comparar so o t": "ninguem nos testes; talvez cap12 na regua",
+    "R8 subgrupos antes dos filhos": "ninguem",
+    "R9 filhos ignorados se ha subgrupos": "ninguem",
+    "R10 objeto acertado dispensa os grupos na sombra": "sombra de dentro e dos dois lados da luz",
+    "R11 luz exatamente na malha": "ninguem",
+    "R12 ponto exatamente na malha": "ninguem",
+    "R13 caixa pulada sem folga": "ninguem",
+    "R14 distancia local contra a do mundo": "escala do grupo",
+    "R15 acertos negativos jogados fora": "olho dentro do vidro",
+    "R16 determinante pela ultima linha": "conta congelada",
+    "R17 inversa so quebra com determinante zero": "ninguem"
+  }
+}

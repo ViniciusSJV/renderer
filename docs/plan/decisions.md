@@ -40,5 +40,6 @@
 | D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-34) |
 | D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-35) |
 | D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
+| D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-37) |
 
 O próximo número livre está em [inbox.md](inbox.md).

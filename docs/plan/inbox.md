@@ -2,6 +2,6 @@
 
 Decisões tomadas e ainda não transcritas. Só o atual.
 
-**Próximo número livre:** D-37.
+**Próximo número livre:** D-38.
 
 Vazia.

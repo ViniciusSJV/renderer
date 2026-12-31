@@ -75,3 +75,14 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 **A sombra que para no primeiro acerto supõe que todo objeto tapa a luz por inteiro; o passo 4 revê a regra (a pessoa, 2026-12-31).**
 - **Condição (da pessoa):** se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo.
 - **Onde entra:** `status.md`, "Para acompanhar", ligado ao passo 4; spec do passo 3: "Limites que ficam" e "Riscos".
+
+## D-37
+**A P1 ganha 9 conferências além dos 7 testes (a pessoa, 2026-12-31; opção recomendada pelo agente).**
+- **Por quê:** o revisor da P1 plantou 44 erros diferentes dos 10 e 29 passaram pelos 228 testes. Cinco passavam também pela régua: identidade "quase igual", identidade conferida em parte, normal sem normalizar, grupo com escala e soma do determinante em outra ordem. A P3 mexe justamente no atalho da identidade, e um teste diz o que quebrou; a régua só diz que a imagem mudou.
+- **Condições (da pessoa):**
+  - na inversa, o esperado não sai do código testado. Escolhida a cópia congelada da conta, dentro do teste, porque ela diz qual matriz e qual número mudou; um hash só diria que mudou;
+  - o que nem os testes nem a régua pegam vira atenção do revisor na parada certa;
+  - é a última rodada de testes novos da P1. Só parar se um erro que ninguém pega mudar a imagem de uma das 12 cenas ou da `cena_video`. Nenhum mudou.
+- **Contagem:** 237 da P1 à P5b e 239 da P6 em diante.
+- **Recusadas:** só as 3 conferências do que nem a régua vê; nenhuma.
+- **Onde entra:** spec do passo 3: P1, "Casos perigosos e testes", "Paradas" e "Critério de pronto".

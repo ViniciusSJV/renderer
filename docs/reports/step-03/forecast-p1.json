@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P1, tabela dos 10 erros plantados. Escrita antes de compilar e rodar os testes. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 221, "depois": 228, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "nan": "cada caso quebra em src/intersection.rs:115; o mesmo mundo com um numero valido no lugar do NaN nao quebra"
+  },
+  "erros_plantados": {
+    "1 empate com a ordem trocada": "caso 3",
+    "2 transform do grupo ignorado": "casos 1, 2 e 6",
+    "3 grupos nao fazem sombra": "casos 1, 2, 6 e 7",
+    "4 malha atras da lampada faz sombra": "casos 1 e 2, e 3 testes antigos",
+    "5 luz atras da superficie com o limite errado": "2 testes antigos",
+    "6 normal suave trocada": "caso 5",
+    "7 inversa diferente no ultimo bit": "caso 4",
+    "8 inversa guardada usada fora de hora": "6 testes antigos",
+    "9 sombra cortada pela metade": "casos 1, 2 e 7",
+    "10 grupos do mundo ignorados": "casos 1, 2, 6 e 7"
+  }
+}

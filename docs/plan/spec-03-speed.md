@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36).
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -21,6 +21,7 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-33:** as inversas que sobram ficam de fora.
 - **D-35:** a P5 em duas paradas, P5a e P5b.
 - **D-36:** a regra da sombra supõe objeto opaco; o passo 4 a revê e mede o tempo de novo.
+- **D-37:** 9 conferências a mais na P1; o que ninguém pega vira atenção do revisor.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -29,7 +30,7 @@ Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupo
 Cada item é um commit. **As contas marcadas "exatamente assim" não podem ser reescritas:** outra ordem muda o `cap12`.
 
 ### P1. Os testes que faltam
-`tests/speed_guard.rs`, com 7 testes. Nenhuma linha de `src/` muda.
+`tests/speed_guard.rs`, com 16 testes: os 7 da medição e os 9 da D-37. Nenhuma linha de `src/` muda.
 
 ### P2. Pintar sem trava
 Hoje cada pixel trava a tela inteira. `src/camera.rs:96-107`, `src/canvas.rs`
@@ -158,7 +159,7 @@ A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ga
 - **Em 4K, no fim:** inversas de 2810 para 24 milhões na `cena_video` e de 87 para 24 na `librarian_measure`; triângulos de 980 para 512 milhões na `cena_video`.
 
 ## Casos perigosos e testes
-Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed_guard.rs) (P1) e [shadow_nan.rs](../reports/documentation-03/prototype/shadow_nan.rs) (P6).
+Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed_guard.rs) (P1, só os casos 1 a 7) e [shadow_nan.rs](../reports/documentation-03/prototype/shadow_nan.rs) (P6).
 
 | # | Caso | O que o teste confere | Commit |
 |---|---|---|---|
@@ -171,27 +172,40 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 7 | Plano em grupo (R6) | faz sombra mesmo cortado antes da caixa dele | P1 |
 | 8 | `t` NaN sozinho no caminho da luz | quebra: plano e triângulo | P6 |
 | 9 | `t` NaN atrás de quem tapa a luz | sombra: objeto solto, malha, e na mesma malha | P6 |
+| 10 | Imagem de tamanho estranho | cada pixel pintado, em 6 tamanhos, de 1x1 a 17x3 | P1 (D-37) |
+| 11 | Quase identidade | deslocamento de 0,000004 e inclinação não são ignorados; a normal sai com comprimento 1 | P1 (D-37) |
+| 12 | Duas luzes | a cor é a soma das cores com cada luz: livre, tapada e atrás | P1 (D-37) |
+| 13 | Sombra com mais de um `t` | de dentro da forma; e paredes antes e depois da luz, soltas e em grupo | P1 (D-37) |
+| 14 | Objeto e grupo no mesmo mundo | ganha o mais perto; no empate, o objeto | P1 (D-37) |
+| 15 | Grupo com escala | distância e sombra nas medidas do mundo | P1 (D-37) |
+| 16 | Olho dentro do vidro | reflexão total no raio inclinado | P1 (D-37) |
+| 17 | Luz quase rente | a superfície ainda recebe luz | P1 (D-37) |
+| 18 | Inversa contra a conta congelada | bits iguais em 500 matrizes; a conta esperada está escrita no teste e não chama `src/matrix.rs` | P1 (D-37) |
 
-**Contagem:** hoje 221; da P1 à P5b, 228; da P6 em diante, 230.
+**Contagem:** antes da P1, 221; da P1 à P5b, 237; da P6 em diante, 239.
+
+**O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
 **Os 10 erros plantados, no código de hoje com os testes da P1** [verificado, em cópias]
 
 | Erro | Quem pega |
 |---|---|
-| Empate com a ordem trocada | caso 3 |
-| Transform do grupo ignorado | casos 1, 2 e 6 |
-| Grupos não fazem sombra | casos 1, 2, 6 e 7 |
-| Malha atrás da lâmpada faz sombra | casos 1 e 2, e 3 testes antigos |
-| Luz atrás da superfície com o limite errado | 2 testes antigos |
+| Empate com a ordem trocada | casos 3 e 14 |
+| Transform do grupo ignorado | casos 1, 2, 6, 11 e 15 |
+| Grupos não fazem sombra | casos 1, 2, 6, 7, 13 e 15 |
+| Malha atrás da lâmpada faz sombra | casos 1, 2 e 15; se valer para qualquer objeto, também 3 testes antigos |
+| Luz atrás da superfície com o limite errado | caso 17 e 2 testes antigos |
 | Normal suave trocada | caso 5 |
-| Inversa diferente no último bit | caso 4 |
-| Inversa guardada usada fora de hora | 6 testes antigos |
-| Sombra cortada pela metade | casos 1, 2 e 7 |
-| Grupos do mundo ignorados | casos 1, 2, 6 e 7 |
+| Inversa diferente no último bit | casos 4 e 18 |
+| Inversa guardada usada fora de hora | 6 ou 7 testes antigos, conforme a forma do erro |
+| Sombra cortada pela metade | casos 1, 2, 7, 13 e 15 |
+| Grupos do mundo ignorados | casos 1, 2, 6, 7, 13, 14 e 15 |
 
 No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando o NaN, pular qualquer caixa) também são pegos.
 
-**A P5a não muda o resultado:** [local_same.rs](../reports/documentation-03/prototype/local_same.rs) resume num hash tudo o que `local_intersect` devolve, na ordem, em 1 milhão de raios por caso: as seis formas, com cone e cilindro abertos e fechados, números enormes e NaN. O hash da P5a tem de ser o da P4. No ensaio, foi. [verificado, em cópias] **Os 228 testes não bastam:** eles deixaram passar uma versão da P5a que testava as tampas do cone fora de hora, e esta comparação a pegou. Roda na P5a, em cópia, e não entra no repositório como teste.
+**Os erros da revisão da P1 (D-37):** mais 30 erros foram plantados no código de hoje ou na P6 do protótipo, e 20 são pegos pelos testes. Dos 10 que sobram, um é pego pelo `local_same.rs`, na P5a. Os outros 9 estão em "Paradas", como atenção do revisor. Nenhum dos 10 muda pixel nas 12 cenas nem na `cena_video` em 1920x1080. A troca exata de cada um está no [relatório da P1](../reports/step-03/stop-1.md), seções 5, 8 e 9. [verificado, em cópias]
+
+**A P5a não muda o resultado:** [local_same.rs](../reports/documentation-03/prototype/local_same.rs) resume num hash tudo o que `local_intersect` devolve, na ordem, em 1 milhão de raios por caso: as seis formas, com cone e cilindro abertos e fechados, números enormes e NaN. O hash da P5a tem de ser o da P4. No ensaio, foi. [verificado, em cópias] **Os testes não bastam:** os 228 do ensaio deixaram passar uma versão da P5a que testava as tampas do cone fora de hora, e esta comparação a pegou. Roda na P5a, em cópia, e não entra no repositório como teste.
 
 **A caça da sombra errada:** [shadow_hunt.rs](../reports/documentation-03/prototype/shadow_hunt.rs) compara a sombra nova com a lista antiga em mundos sorteados, com números inválidos e escalas enormes. Em 660 mil mundos e 24 milhões de raios: 0 resposta diferente, 0 NaN calado, 0 quebra nova sem NaN. Roda de novo na P6, em cópia, e não entra no repositório como teste.
 
@@ -220,13 +234,14 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-34 | P5a, P6; "O que não muda" | casos 6 a 9; a caça |
 | D-35 | P5a, P5b; pisos do ganho | hash de `local_intersect`; rodízio da P5b contra a P4 |
 | D-36 | "Limites que ficam" | `status.md`, ligado ao passo 4 |
+| D-37 | P1; "Casos perigosos e testes"; "Paradas" | casos 10 a 18; atenções do revisor |
 
 ## Paradas
-**Em toda parada de P2 a P8:** testes; os 10 erros replantados quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
+**Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
 
 | Parada | O que a pessoa confere no olho | O que o revisor tenta quebrar |
 |---|---|---|
-| P1 | os 7 testes passam no código de hoje, e a lista de quem pega cada erro | um teste que passa com o código errado |
+| P1 | os 16 testes passam no código de hoje, e a lista de quem pega cada erro | um teste que passa com o código errado |
 | P2 | não há mais `Mutex` em `src/camera.rs` | imagem de tamanho estranho, 1 thread, largura ou altura 1 |
 | P3 | `inverse()` só depois de testar a identidade | transform quase identidade; -0; NaN |
 | P4 | as duas linhas iguais às da spec | superfície vista por dentro; luz rente |
@@ -235,6 +250,20 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | P6 | a mensagem do NaN; a condição para pular caixa | a caça, com outra semente; malha rente à luz |
 | P7 | a divisão por `determinant` continua divisão | bits em matrizes quase sem inversa |
 | P8 | só as 3 linhas do `Cargo.toml` | hashes com 1, 2 e 24 threads |
+
+**Atenção do revisor (D-37): erros que nem os testes nem a régua pegam.** Na parada indicada, ele procura cada um no código novo e escreve no relatório o que achou. As tampas do cone testadas fora de hora também passam pelos dois, mas o `local_same.rs` pega na P5a: rodar é obrigatório.
+
+| Parada | Erro que passaria |
+|---|---|
+| P2 | imagem de largura 0 quebra o programa, por fatiar a tela em pedaços de tamanho 0; hoje sai vazia |
+| P3, P5b e P6 | transform de um subgrupo ignorado |
+| P5b | `n1` e `n2` comparando só o `t`, sem o objeto |
+| P5b | subgrupos antes dos filhos: no empate, ganha outro |
+| P5b e P6 | filhos ignorados num grupo que também tem subgrupos |
+| P6 | luz exatamente na malha: `<` virar `<=` |
+| P6 | ponto exatamente na malha: `>` virar `>=` |
+| P6 | caixa pulada sem a folga |
+| P7 | matriz quase sem inversa: hoje quebra perto de zero, e deixaria de quebrar se só o zero exato contasse |
 
 **P9, fechamento**
 - **3a:** as três medidas da tabela do fechamento, 5 vezes cada, em `e2309d3`, na P7 e na P8, no mesmo bloco; contagens finais; portão com 12 `identica`. **Pare antes de gravar a linha de base.** As categorias não mudam; muda a impressão das fontes.
@@ -249,7 +278,7 @@ Um por parada, só depois do "validado". Sem push até a pessoa pedir.
 | Quando | Arquivos | Mensagem |
 |---|---|---|
 | antes da P1 | `docs/`, `CLAUDE.md` | `Spec do passo 3: performance, com as decisoes D-27 a D-34` |
-| P1 | `tests/speed_guard.rs`, `docs/` | `Passo 3, P1: testes de malha, sombra, empate, inversa e NaN antes de acelerar` |
+| P1 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P1: testes de malha, sombra, empate, inversa e NaN antes de acelerar (D-37)` |
 | P2 | `src/camera.rs`, `src/canvas.rs`, `docs/` | `Passo 3, P2: cada thread pinta as proprias linhas, sem trava` |
 | P3 | `matrix.rs`, `ray.rs`, `groups.rs`, `object.rs`, `patterns.rs`, `docs/` | `Passo 3, P3: nao inverte a matriz identidade` |
 | P4 | `world.rs`, `docs/` | `Passo 3, P4: sem raio de sombra quando a luz esta atras da superficie` |
@@ -261,7 +290,7 @@ Um por parada, só depois do "validado". Sem push até a pessoa pedir.
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 230 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 239 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%.

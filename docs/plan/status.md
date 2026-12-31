@@ -3,15 +3,16 @@
 **Atualizado em:** 2026-12-31. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, performance, P1: os testes que faltam, sem mexer em `src/`. **Não começa sem a pessoa autorizar.**
+1. Passo 3, performance, P2: pintar sem trava, em `src/camera.rs` e `src/canvas.rs`. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
-Passo 3. Documentação validada; nenhum código mudou. Paradas: P1 a P4, P5a, P5b e P6 a P9.
+Passo 3. Nenhuma linha de `src/` mudou; entraram os testes. Paradas: P1 a P4, P5a, P5b e P6 a P9.
 
 | Parada | Estado | Relatório |
 |---|---|---|
 | Medir e propor | feita em 2026-12-31; decisões D-27 a D-34 | [medição](../reports/documentation-03/stop-1.md) |
-| [Spec](spec-03-speed.md) | validada em 2026-12-31, com a P5 dividida (D-35) e a ressalva da sombra (D-36); com commit e sem push | [spec](../reports/documentation-03/stop-2.md) |
+| [Spec](spec-03-speed.md) | validada em 2026-12-31, com a P5 dividida (D-35) e a ressalva da sombra (D-36); commit `387e27a` | [spec](../reports/documentation-03/stop-2.md) |
+| P1, testes | validada em 2026-12-31, com 9 conferências a mais (D-37): 237 testes | [P1](../reports/step-03/stop-1.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -38,6 +39,15 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
 | R6: caixa de grupo errada para formas grandes | `src/object.rs:170-173` | 5 |
 
+**Erros que nem os testes nem a régua pegam** (a pessoa, 2026-12-31). Não são defeitos de hoje: são enganos que alguém poderia cometer sem ninguém ver. **Rever quando houver CSG ou cena montada pela página.** Os números são os da [P1 do passo 3](../reports/step-03/stop-1.md), seção 9; não são os R1 a R6 do mapa.
+
+| Erro | Onde | Passo |
+|---|---|---|
+| R3 da P1: transform de um subgrupo ignorado | `src/groups.rs:98` | 5 e 6 |
+| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto | `src/intersection.rs:80`, `:95` | 5 e 6 |
+| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro | `src/groups.rs:94-99` | 5 e 6 |
+| R9 da P1: filhos ignorados num grupo que também tem subgrupos | `src/groups.rs:94` | 5 e 6 |
+
 **Passo proposto pelo agente e validado com a base**
 
 | Defeito | Onde | Passo |
@@ -45,7 +55,6 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | R4: 8 das 11 imagens versionadas dos capítulos não saem iguais hoje; eram 4 antes do passo 2, que mudou a câmera de todas menos `cap4`, `cap5` e `cap6` | seção 4 do mapa | nenhum; as do README têm gatilho na D-22 |
 | `cap7` grava `cap8.ppm` (fica como está, D-13) | `caps/cap7.rs:72` | nenhum |
 | O fim de linha do PPM só é testado em imagem pequena; a régua só vê a falta do último | `src/canvas.rs:225` | nenhum; limite aceito na P1 |
-| Sem teste de malha suave nem de grupos no mundo | `src/obj.rs:158`, `src/world.rs:39` | 3, na P1 |
 | Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | sem passo; fica fora do 3 (D-31) |
 | `t` NaN quebra a ordenação | `src/intersection.rs:115` | sem passo; no 3, só a sombra muda (D-31, D-34) |
 | Cubo ampliado cerca de 58 mil vezes ou mais pode gerar `t` NaN com números válidos, quando o raio sai exatamente de um canto: zero vezes infinito. A esfera também, na escala 1e200 | `src/cube.rs:33` | sem passo (D-34) |
