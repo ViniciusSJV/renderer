@@ -22,5 +22,10 @@
 | D-16 | Rust fixo no arquivo do CI, e o medidor recusa outra versão; completa a D-8 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-16) |
 | D-17 | Um push antes de gravar as referências, para comparar os sistemas | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-17) |
 | D-18 | O `--accept` recusa cena sem referência que já está na linha de base; completa a D-14 | 2026-12-29 | vale | [step-01](decisions/step-01.md#d-18) |
+| D-19 | O passo 2 corrige o R1 e o zoom da câmera, em dois commits de código; referências trocadas uma vez só | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-19) |
+| D-20 | A câmera se afasta do livro: eixos lateral e vertical com comprimento 1 | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-20) |
+| D-21 | Os dois testes de hash ficam; valor trocado nos dois commits, com origem de fora do código | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-21) |
+| D-22 | Imagens da raiz regravadas uma vez, depois do passo 5 e antes do pull request para a `master` | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-22) |
+| D-23 | O Librarian não é atualizado no passo 2; o passo 3 só começa com medida nova | 2026-12-30 | vale | [step-02](decisions/step-02.md#d-23) |
 
 O próximo número livre está em [inbox.md](inbox.md).

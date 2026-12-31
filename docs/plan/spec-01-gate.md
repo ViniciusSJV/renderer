@@ -1,6 +1,6 @@
 # Spec do passo 1: CI, referências e portão
 
-**Estado:** validada em 2026-12-29. P1 a P3 feitas; P4 espera o "validado" e o CI verde.
+**Estado:** validada em 2026-12-29. Fechada em 2026-12-30: `7c84b7f`, [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894).
 **Tamanho:** completo, porque cria a linha de base que todos os outros passos usam.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Detalhe das medidas: [relatório](../reports/documentation-01/stop-1.md), seções 3 a 8. Decisões: [step-01](decisions/step-01.md).

@@ -1,6 +1,6 @@
 # Passo 1, Parada 4: fechamento
 
-**Data:** 2026-12-30. **Estado:** validada em 2026-12-30. O passo só fecha com o CI verde.
+**Data:** 2026-12-30. **Estado:** validada em 2026-12-30. O passo fechou com o [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894) nos 6 jobs, em `7c84b7f`, registrado depois.
 **Escopo:** só a P4 da [spec](../../plan/spec-01-gate.md). Referências e linha de base gravadas depois do "pode gravar".
 
 Legenda: **[verificado]** li ou executei nesta sessão; **[leitura]** interpretação minha; **[previsão]** escrito antes de medir.

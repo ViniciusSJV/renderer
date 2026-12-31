@@ -3,22 +3,15 @@
 **Atualizado em:** 2026-12-30. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 1, P4 da [spec](spec-01-gate.md), o fechamento: referências e linha de base gravadas. Validada. Falta: o CI verde em todos os jobs. Só então o passo fecha.
-2. Depois: a spec do passo 2, câmera.
+1. Passo 2, câmera: P1 da [spec](spec-02-camera.md), validada em 2026-12-30. Só começa com autorização da pessoa.
 
 ## Em andamento
-| Parada | O quê | Estado |
-|---|---|---|
-| Passo 1, P4 | [fechamento](../reports/step-01/stop-4.md) | validada; espera o CI verde |
-| Passo 1, push da D-17 | [run do CI](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125), commit `165ff90` | `testes`, `sistemas` e `historico` verdes; `regua` vermelha nos dois sistemas, só por saída 3, com 12 `sem_referencia`: o aceito pela D-17 |
-| Passo 1, P3 | [régua e CI](../reports/step-01/stop-3.md) | validada, `165ff90`, com push |
-| Passo 1, P2 | [aviso de cor inválida](../reports/step-01/stop-2.md) | validada, `b58fb0b`, com push |
-| Passo 1, P1 | [correções](../reports/step-01/stop-1.md) | validada, `52583b5`, com push |
-| Passo 1, documentação | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md) | validada, `26dff0b`, com push |
+Passo 2, com a documentação validada: [medição](../reports/documentation-02/stop-1.md) e [spec](../reports/documentation-02/stop-2.md). Nenhum código mudou.
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
 |---|---|---|---|
+| 1. [CI, referências e portão](spec-01-gate.md) | 2026-12-30 | `26dff0b` a `7c84b7f`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md), [P1](../reports/step-01/stop-1.md), [P2](../reports/step-01/stop-2.md), [P3](../reports/step-01/stop-3.md), [P4](../reports/step-01/stop-4.md) |
 | Preparação, P2 (base) | 2026-12-29 | `49b18d0`, com push; não havia CI | [base](../reports/step-00/stop-2.md) |
 | Preparação, P1 (mapa) | 2026-12-29 | `897a821`, com push; não havia CI | [mapa](../reports/mapping/01-render-flow.md) |
 
@@ -33,6 +26,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Defeito | Onde | Passo |
 |---|---|---|
 | R1: a câmera usa `-forward.x` no lugar de `-forward.y`; um teste protege o erro | `src/transformations.rs:18`, `:78` | 2 |
+| O zoom abre quando a câmera inclina: pede 60 graus e entrega 78, inclinada a 45 e com o R1 corrigido (D-19) | `src/transformations.rs:12-13` | 2 |
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
 | R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
@@ -56,9 +50,30 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Objeto muito pequeno (escala 0.02) quebra o programa | `src/matrix.rs:190`, `:195-197` | 6 |
 | Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 (D-15) | `src/color.rs:26` | a conta que gera a cor inválida, 6 |
 
-**Efeito no Librarian, a tratar na spec do passo**
-- Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, cujo hash o Librarian guarda, mesmo sem tocar nos arquivos dele. [previsão] `src/bin/librarian_measure.rs:1-3`, `:67`
+**Imagens da raiz e README (D-22)**
+**Gatilho:** regravar uma vez só, depois do passo 5 e obrigatoriamente antes do pull request da `enki` para a `master`. O pull request não abre com o README mostrando a câmera antiga.
+
+| Imagem do README | Programa que a refaz |
+|---|---|
+| `cap11-final-fresnel-effect.png` | `cap11` |
+| `cap12.png`, `cap13.png`, `cap14.png` | `cap12`, `cap13`, `cap14` |
+| `cena-4k-formas-aa.png`, `teapots-4k.png`, `cap10.png`, `cap11-reflection-4K.png`, `cap11-with-more-than-one-light-source.png`, `cap15-groups.png` | nenhum; a pessoa decide nessa hora |
+
+**Achados na medição do passo 2, sem correção nele**
+
+| O quê | Onde | Passo |
+|---|---|---|
+| Olhar paralelo ao `up` quebra o programa; nenhuma cena faz isso hoje | `src/transformations.rs:12` | recontar no 6 |
+| A câmera do livro é espelhada em relação ao three.js: olhando para +z, o +x fica à direita [leitura] | `src/camera.rs:85` | 6 |
+
+**Librarian (D-23)**
+- Ele mede outro clone, parado em `e38254b`. **Gatilho:** o dia em que a pessoa o levar para um commit novo; essa parte é dela.
+- Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, mesmo sem tocar nos arquivos dele. O passo 2, medido em cópias; o 4, [previsão]. `src/bin/librarian_measure.rs:67`
 - Os `count!()` ficam nas funções que o passo 3 vai acelerar. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
+
+**Trava do passo 3 (D-23)**
+- Não começa sem medida nova de tempo e de contagem, feita no commit que fechar o passo 2.
+- Nenhum número de antes da câmera entra na comparação de performance. A contagem cai 12% na malha 64x64 **por efeito da câmera, não por ganho**.
 
 ## Medidas que valem hoje
 **As referências guardam o que o código desenha hoje, não o que é certo** (a pessoa, 2026-12-30). Nove das 12 têm defeito conhecido; a lista está no [relatório da P4](../reports/step-01/stop-4.md), seção 4.
@@ -69,8 +84,9 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Linux x86-64, commit `e38254b`: `cap4`, `cap5`, `cap12` a `cap15` | iguais às imagens versionadas, como no Windows | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap6` com `false` | igual ao `cap6.ppm` versionado, como no Windows | a pessoa, fora daqui; não conferido pelo agente |
 | Linux x86-64, commit `e38254b`: `cap7`, `cap9`, `cap10` contra as versionadas | mesma contagem de pixels diferentes do Windows: 52, 18 e 3,1%. Contagem igual não prova pixels iguais | a pessoa, fora daqui; não conferido pelo agente |
-| As 12 cenas da régua, commit `165ff90`: Linux do GitHub, Windows do GitHub e Windows local | os 12 hashes iguais nos três, com os 64 caracteres; imagens abertas e conferidas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125)). Medido numa sessão anterior e não reconferido na P4: a prova será a `regua` verde nos dois sistemas depois do push | CI e agente, 2026-12-29 |
-| Portão no GitHub: compilar e medir | Linux 1 min 54 s; Windows 2 min 30 s | CI, 2026-12-29 |
+| As 12 cenas da régua, commit `165ff90`: Linux do GitHub, Windows do GitHub e Windows local | os 12 hashes iguais nos três, com os 64 caracteres; imagens abertas e conferidas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52626961125)). Medido na sessão do push da D-17 | CI e agente, 2026-12-29 |
+| Referências da régua, commit `7c84b7f`: Linux e Windows do GitHub | `regua` verde nos dois: as 12 cenas `identica`, com tolerância zero ([run](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894)) | CI, 2026-12-30 |
+| Portão no GitHub: compilar e medir | Linux 1 min 42 s; Windows 2 min 28 s | CI, 2026-12-30 |
 | Portão deste projeto, Windows, 24 threads | saída 0: 12 cenas `identica`, contra a linha de base; cerca de 54 s | agente, 2026-12-30 |
 | `cena_video` em 2048x1080, 24 threads, Windows | cerca de 9,5 s; bytes iguais em duas execuções | agente, 2026-12-29 |
 

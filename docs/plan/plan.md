@@ -13,8 +13,8 @@ Nenhum passo começa sem spec validada e autorização.
 | Passo | Objetivo (uma frase) | Decisões | Depende de | Tamanho |
 |---|---|---|---|---|
 | 1. [CI, referências e portão](spec-01-gate.md) | Guardar as imagens como são hoje, com o erro da câmera anotado, e avisar quando uma mudar | D-1, D-6 a D-8, D-12 a D-18 | nada | completo: cria a linha de base |
-| 2. Câmera | Corrigir a matriz da câmera (R1), com as mudanças de imagem previstas | D-1 | 1 | completo: muda imagens |
-| 3. Performance | Renderizar mais rápido, com a imagem idêntica | D-2, D-4 | 1, 2 | completo: toca o caminho de toda imagem |
+| 2. [Câmera](spec-02-camera.md) | Corrigir a matriz da câmera (R1) e o zoom que abre quando ela inclina, com as mudanças de imagem previstas | D-1, D-19 a D-23 | 1 | completo: muda imagens |
+| 3. Performance | Renderizar mais rápido, com a imagem idêntica | D-2, D-4, D-23 | 1, 2; **só começa com medida nova de tempo e contagem, feita no commit que fechar o passo 2** | completo: toca o caminho de toda imagem |
 | 4. Sombra do vidro | O vidro deixa de fazer sombra de objeto opaco; inclui R2 | D-3 | 1, 2 | completo: muda imagens |
 | 5. Capítulo 16, CSG | Unir, cruzar e subtrair formas; inclui R5 e R6 | D-3 | 1; R2 (passo 4) pesa nos sólidos de vidro | completo: muda o tipo `Object` |
 | 6. Página web | Montar a cena com three.js e gerar a imagem com este render | D-4 | 1, 2 | completo: cria um contrato, o formato da cena |
