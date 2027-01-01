@@ -1,0 +1,30 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P3. Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 238, "depois": 238, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 26870, "grupos": 321274, "caixas": 321274, "objetos_em_grupo": 186522, "triangulos": 186522, "is_shadowed": 5694, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_contra_P2": { "cena_video 1920x1080": "-73%, piso -70%", "librarian_measure 3840x2160": "-19%, nao piorar mais de 3%" }
+  },
+  "numeros_especiais": {
+    "-0 na matriz": "vale como 0: a matriz e identidade. So o sinal de um zero na saida pode mudar; nenhum t nem cor diferente",
+    "NaN na matriz": "nunca e identidade: segue o caminho de hoje, com o mesmo resultado",
+    "NaN ou infinito no raio, com identidade": "antes se espalhava pelas 4 componentes (0 x NaN); agora fica so na dele. O resultado pode mudar"
+  },
+  "erros_plantados": {
+    "identidade quase igual": "caso 11",
+    "identidade so na diagonal e na translacao": "caso 11",
+    "ultima linha da matriz nao conferida": "nenhum teste",
+    "-0 recusado (comparar bits)": "nenhum teste; nao e erro de imagem, so perde velocidade",
+    "nunca e identidade": "nenhum teste; a contagem pega",
+    "normal sem normalizar na identidade": "caso 11",
+    "normal sem transpor a inversa": "testes antigos",
+    "raio normalizado ao entrar no objeto local": "caso 15",
+    "transform do grupo ignorado": "casos 1, 2, 6, 11 e 15",
+    "transform do filho ignorado dentro do grupo": "caso 15",
+    "transform do subgrupo ignorado (atencao da P1)": "nenhum teste",
+    "transform do padrao ignorado": "testes antigos",
+    "transform do objeto ignorado no padrao": "testes antigos",
+    "padrao antes do objeto": "nenhum teste"
+  }
+}

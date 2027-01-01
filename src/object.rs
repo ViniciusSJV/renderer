@@ -28,14 +28,19 @@ pub trait Intersectable {
 
     fn intersect(&self, original_ray: Ray) -> Intersections {
         crate::count!();
-        let local_ray = original_ray.set_transform(self.transform().inverse());
+        let local_ray = original_ray.to_local(self.transform());
         self.local_intersect(local_ray)
     }
 
     fn normal_at(&self, point: Tuple) -> Tuple {
-        let local_point = self.transform().inverse() * point;
-        let local_normal = self.local_normal_at(local_point);
-        let mut world_normal = self.transform().inverse().transpose() * local_normal;
+        let transform = self.transform();
+        // Passo 3 (D-27): com a identidade, o ponto e a normal passam direto; senao, inverte uma vez so.
+        let mut world_normal = if transform.is_identity() {
+            self.local_normal_at(point)
+        } else {
+            let inverse = transform.inverse();
+            inverse.transpose() * self.local_normal_at(inverse * point)
+        };
         world_normal.w = 0.;
         world_normal.normalize()
     }

@@ -85,7 +85,7 @@ impl Groups {
 
     pub fn intersect(&self, ray: Ray) -> Intersections {
         crate::count!();
-        let local_ray = ray.set_transform(self.transform.inverse());
+        let local_ray = ray.to_local(self.transform);
         if !self.local_bounds.intersects(local_ray) {
             return Intersections::new(vec![]);
         }

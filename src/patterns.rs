@@ -11,9 +11,12 @@ pub trait Incuse {
     fn set_pattern_transform(&mut self, transform: Matrix<4>);
 
     fn color_at_object(&self, object: Object, world_point: Tuple) -> Color {
-        let obj_point = object.transform().inverse() * world_point;
-        let pattern_point = self.transform().inverse() * obj_point;
-        self.color_at(pattern_point)
+        // Passo 3 (D-27): com a identidade, o ponto passa direto, sem inverter a matriz.
+        let to_local = |transform: Matrix<4>, point: Tuple| {
+            if transform.is_identity() { point } else { transform.inverse() * point }
+        };
+        let obj_point = to_local(object.transform(), world_point);
+        self.color_at(to_local(self.transform(), obj_point))
     }
 
     fn color_at(&self, point: Tuple) -> Color {

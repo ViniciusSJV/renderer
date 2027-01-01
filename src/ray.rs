@@ -19,6 +19,12 @@ impl Ray {
         self.origin + self.direction * t
     }
 
+    /// O raio visto de dentro de quem tem `transform`.
+    /// Passo 3 (D-27): com a identidade, o raio passa direto, sem inverter a matriz.
+    pub fn to_local(self, transform: Matrix<4>) -> Self {
+        if transform.is_identity() { self } else { self.set_transform(transform.inverse()) }
+    }
+
     pub fn set_transform(self, m: Matrix<4>) -> Self {
         Ray {
             origin: m * self.origin,

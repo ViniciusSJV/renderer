@@ -78,6 +78,13 @@ impl Matrix<4> {
         mat4_identity
     }
 
+    /// Passo 3 (D-27): com a identidade nao ha o que inverter nem multiplicar, e quase todo objeto de
+    /// malha a tem. Os 16 numeros tem de ser exatamente os dela: "quase igual" mudaria a imagem (D-4).
+    /// -0 vale como 0; com NaN, nunca e identidade.
+    pub fn is_identity(&self) -> bool {
+        *self == Self::identity()
+    }
+
     pub fn transpose(&self) -> Self {
         let mut mat4: Matrix<4> = Matrix::from([[0.0; 4]; 4]);
         for row in 0..4 {
