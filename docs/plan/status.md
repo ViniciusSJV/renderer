@@ -44,6 +44,9 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 - Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:190`, `:195-197`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
 - Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 do passo 1 (D-15). `src/color.rs:26`
 
+**Para anotar, sem código (D-42)**
+- Barrar luz ou câmera com NaN ou infinito na entrada, uma vez por cena, e não a cada raio. Hoje a cena começa, e pode quebrar no meio, sair com cor inválida ou sair preta sem aviso. `src/lights.rs`, `src/camera.rs`, `src/world.rs`. Sem passo.
+
 **Erros que nem os testes nem a régua pegam** (a pessoa, 2026-12-31). Não são defeitos de hoje: são enganos que alguém poderia cometer sem ninguém ver. **Rever quando houver CSG,** no passo 5 (D-38). Os números são os da [P1 do passo 3](../reports/step-03/stop-1.md), seção 9; não são os R1 a R6 do mapa.
 
 | Erro | Onde | Passo |

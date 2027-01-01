@@ -24,6 +24,7 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-37:** 9 conferências a mais na P1; o que ninguém pega vira atenção do revisor.
 - **D-39:** imagem grande demais quebra com mensagem clara; largura e altura 0 têm teste.
 - **D-41:** P3 com P4 e P7 com P8, em duas rodadas.
+- **D-42:** NaN ou infinito no raio, com transform identidade, pode deixar de quebrar; é limite aceito.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -86,7 +87,7 @@ Vale também para quem compila os programas do Librarian num commit que tenha is
 
 ## O que não muda
 - As 12 imagens, as referências e `tools/ruler-baseline.json`, salvo a impressão das fontes no fechamento, se a pessoa autorizar.
-- O resultado das funções públicas de hoje, com **uma exceção**, a de `t` NaN na sombra (D-34), na tabela abaixo.
+- O resultado das funções públicas de hoje, com **duas exceções**: a de `t` NaN na sombra (D-34), na tabela abaixo; e a de NaN ou infinito no raio, desde a P3 (D-42), em "Limites que ficam".
 - `caps/`, `README.md`, imagens da raiz, `.obj`, `Cargo.lock`, `.github/`, `tools/`.
 - **Congelados:** `ai/`, `librarian.json`, `src/bin/librarian_measure*.rs`, `src/count.rs`, as três regras do `.gitattributes`, `src/scene.rs`, `.idea/`, `renderer.iml`. Os `count!()` só mudam como na D-30.
 
@@ -217,6 +218,10 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 - **Cubo ampliado cerca de 58 mil vezes ou mais, e esfera na escala 1e200, podem gerar `t` NaN** com números válidos. `src/cube.rs:33` "Para acompanhar", sem passo.
 - **Transform mudado depois de `World::new` continua ignorado** (D-31). A conferência da malha também é feita uma vez: trocar os triângulos de um grupo depois de montado não a refaz.
 - **`t` NaN fora da sombra** continua quebrando na ordenação (D-31).
+- **NaN ou infinito no raio, com transform identidade, pode deixar de quebrar** (D-42, desde a P3). Antes, multiplicar pela identidade espalhava o número estragado pelas quatro componentes; agora ele fica só na dele. Dois casos medidos:
+  - **luz no infinito e malha de triângulos:** quebrava; agora o render termina com cor NaN. **Quem avisa** é a gravação da imagem, `to_png` e `to_ppm`, em `src/canvas.rs:96-106`: `AVISO cor invalida: N pixels`. Por isso avisam `cap1`, `cap4` a `cap7`, `cap9` a `cap15`, `cena_video`, `librarian_measure` e `librarian_measure_mesh`; na régua, o aviso vira `quebrou`. **Não avisam** `bench_render` e `bench_external_render`, que pintam e não gravam, `cap3`, que não pinta, e quem chama `render` ou `color_at` e lê a cor direto;
+  - **cubo num grupo ampliado 100 mil vezes ou mais, sem nenhuma luz:** quebrava, mesmo com números finitos; agora sai preto, **e nenhum programa avisa,** porque preto é cor válida. **O preto é a cor certa:** toda cor nasce de uma luz, até o ambiente. Com o cubo ampliado mil vezes, a P2 também dava preto. Se o cubo for espelho ou vidro, ou se houver uma luz, continua quebrando.
+  - **Câmera no infinito** também pode sair preta, sem aviso. Aí a entrada é inválida, e a cor não quer dizer nada.
 - **Com a luz atrás da superfície, o raio de sombra não é lançado,** e um NaN no caminho dele não aparece. A cor é a mesma: só o ambiente.
 - **Mais de 20 acertos num raio, com empate:** hoje a ordem não é garantida; passa a ser. Nenhuma cena medida chega a isso.
 - **Cerca de 24 milhões de inversas continuam em 4K** (D-33).
@@ -240,6 +245,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-37 | P1; "Casos perigosos e testes"; "Paradas" | casos 10 a 18; atenções do revisor |
 | D-39 | P2; "Casos perigosos e testes" | casos 10 e 19 |
 | D-41 | "Paradas"; "Commits" | um commit por mudança |
+| D-42 | "O que não muda"; "Limites que ficam"; "Paradas", atenção da P6 | `status.md`, "Para acompanhar" |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -270,6 +276,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | P6 | luz exatamente na malha: `<` virar `<=` |
 | P6 | ponto exatamente na malha: `>` virar `>=` |
 | P6 | caixa pulada sem a folga |
+| P6 | NaN contado como "atrás", na conta da P4: `!(x >= 0.)` no lugar de `x < 0.`. O raio de sombra não sai, e o NaN não quebra (D-42) |
 | P7 | matriz quase sem inversa: hoje quebra perto de zero, e deixaria de quebrar se só o zero exato contasse |
 
 **P9, fechamento**

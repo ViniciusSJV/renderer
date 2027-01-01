@@ -1,0 +1,22 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P4, sobre a P3. Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 238, "depois": 238, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 25856, "grupos": 280884, "caixas": 280884, "objetos_em_grupo": 160085, "triangulos": 160085, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_contra_P3": { "cena_video 1920x1080": "-16%, piso -13%", "librarian_measure 3840x2160": "-3%, nao piorar mais de 3%" }
+  },
+  "numeros_especiais": {
+    "conta igual a NaN": "NaN < 0 e falso: o raio de sombra e lancado, como hoje",
+    "conta igual a 0 ou -0": "nao esta atras: o raio de sombra e lancado, como hoje"
+  },
+  "erros_plantados": {
+    "limite 0,5": "caso 17 e os 2 hashes de camera.rs",
+    "limite 0,001 (luz rente)": "caso 17",
+    "<= no lugar de <": "nenhum teste; com a conta exatamente 0 o brilho some",
+    "sinal trocado (> 0)": "caso 17 e testes antigos",
+    "normal do objeto sem virar, na superficie vista por dentro": "nenhum teste",
+    "para de olhar as luzes quando uma esta atras": "caso 12",
+    "sombra so da primeira luz": "caso 12"
+  }
+}

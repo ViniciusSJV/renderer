@@ -118,3 +118,10 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Condições (da pessoa):** cada mudança segue com o seu commit, e o "validado" vale para os commits do grupo. P5a, P5b, P6 e P9 continuam sozinhas.
 - **O que não muda:** as conferências e o piso de ganho de cada mudança, na spec.
 - **Onde entra:** spec do passo 3: "Paradas" e "Commits"; `status.md`; `handoff.md`.
+
+## D-42
+**NaN ou infinito no raio pode deixar de quebrar desde a P3: fica como limite aceito (a pessoa, 2027-01-01; achado do agente e do revisor, recomendação do agente).**
+- **Por quê (do agente):** nenhuma cena da régua chega a isso, e cor inválida já dá aviso ao gravar a imagem.
+- **Condições (da pessoa):** a spec traz os dois casos, a luz no infinito e o cubo ampliado sem luz, e diz quem avisa e quem não avisa. Barrar luz ou câmera inválida na entrada, uma vez por cena, fica anotado, sem código. O NaN contado como "atrás" vira atenção do revisor na P6.
+- **Recusada:** passar direto só quando o raio tem números válidos; é uma conta a mais por raio.
+- **Onde entra:** spec do passo 3: "O que não muda", "Limites que ficam" e "Paradas"; `status.md`, "Para acompanhar".

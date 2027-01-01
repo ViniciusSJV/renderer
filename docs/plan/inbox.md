@@ -2,6 +2,6 @@
 
 Decisões tomadas e ainda não transcritas. Só o atual.
 
-**Próximo número livre:** D-42.
+**Próximo número livre:** D-43.
 
 Vazia.

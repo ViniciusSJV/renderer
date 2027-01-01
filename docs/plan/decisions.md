@@ -45,5 +45,6 @@
 | D-39 | `Canvas::new` quebra com mensagem clara quando largura x altura estoura; largura e altura 0 no teste dos tamanhos; 238 testes, e 240 da P6 em diante | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-39) |
 | D-40 | Objeto muito pequeno e cor NaN ou infinita ficam como limite conhecido; a spec do passo 5 confere se o CSG gera pedaços pequenos | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-40) |
 | D-41 | P3 e P4 numa rodada só, P7 e P8 em outra; um commit por mudança, um "validado" por grupo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-41) |
+| D-42 | NaN ou infinito no raio pode deixar de quebrar desde a P3: limite aceito, sem mudar código | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-42) |
 
 O próximo número livre está em [inbox.md](inbox.md).

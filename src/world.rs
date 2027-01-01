@@ -46,7 +46,10 @@ impl World {
         crate::count!();
         let mut surface = Color::black();
         for &light in self.lights.iter() {
-            let shadowed = self.is_shadowed(comps.over_point, light);
+            // Passo 3 (D-27): com a luz atras da superficie, lighting() so devolve o ambiente, com ou sem
+            // sombra; o raio de sombra seria jogado fora. A conta e a de la, sem mudar nada: outra muda a imagem.
+            let behind = (light.position - comps.over_point).normalize().dot(comps.normal_v) < 0.;
+            let shadowed = behind || self.is_shadowed(comps.over_point, light);
             let color = comps.object.material().lighting(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, shadowed);
             surface = surface + color;
         }
