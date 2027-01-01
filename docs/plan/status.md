@@ -3,7 +3,7 @@
 **Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, P5a: as formas entregam cada `t`, sem mudar o resultado (D-35), em sessão nova. **Não começa sem a pessoa autorizar.**
+1. Passo 3, P5b: uma lista só por raio, apontando para o objeto, em sessão nova. Tem de ganhar 48% na `librarian_measure` contra a P4 (D-45). **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -17,6 +17,7 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | P3, não inverter a identidade | validada em 2027-01-01; commit `93ac518`; `cena_video` -73,3%, 12 `identica` | [P3 e P4](../reports/step-03/stop-3.md) |
 | P4, sem raio de sombra com a luz atrás | validada em 2027-01-01; commit `19171f3`; `cena_video` -15,8% contra a P3, 12 `identica` | o mesmo |
 | Três testes a mais (D-43) | 2027-01-01; 241 testes; nenhuma linha de `src/` | o mesmo, seção 15 |
+| P5a, as formas entregam cada `t` | validada em 2027-01-01; 245 testes (D-44); 12 `identica`; `cena_video` -0,2%; `librarian_measure` +5,3%, aceito só nela (D-45) | [P5a](../reports/step-03/stop-4.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -39,8 +40,8 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:88-93` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:101-105` | 4 |
 | **A sombra que para no primeiro acerto** (P6 do passo 3, ainda não feita) **supõe que todo objeto tapa a luz por inteiro.** Se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo (D-36) | `src/world.rs:92-107` | 4 |
-| R5: a rotação do grupo não chega à normal | `src/object.rs:35-41` | 5 |
-| R6: caixa de grupo errada para formas grandes | `src/object.rs:170-173` | 5 |
+| R5: a rotação do grupo não chega à normal | `src/object.rs:39-50` | 5 |
+| R6: caixa de grupo errada para formas grandes | `src/object.rs:190-193` | 5 |
 
 **Limites conhecidos, sem passo (D-38, D-40)**
 - Câmera olhando na direção do `up` pode dar imagem torta, sem aviso. O risco nasceu no passo 2 (P2); antes o programa quebrava. `src/transformations.rs:14`. **Nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26).
@@ -69,11 +70,13 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Transform mudado depois de `World::new` é ignorado | `src/world.rs:30-33` | sem passo; fica fora do 3 (D-31) |
 | `t` NaN quebra a ordenação | `src/intersection.rs:115` | sem passo; no 3, só a sombra muda (D-31, D-34) |
 | Cubo ampliado cerca de 58 mil vezes ou mais pode gerar `t` NaN com números válidos, quando o raio sai exatamente de um canto: zero vezes infinito. A esfera também, na escala 1e200 | `src/cube.rs:33` | sem passo (D-34) |
-| Esfera com raio diferente de 1 sai com o tamanho errado | `src/sphere.rs:36` | 5 |
+| Esfera com raio diferente de 1 sai com o tamanho errado | `src/sphere.rs:50` | 5 |
 | Tampa do cone errada fora da altura 1 (muda o `cap14`; a referência guarda a borda quebrada) | `src/cone.rs:30` | 5 |
-| Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 1 pixel do `cap13`; eram 6 com a câmera antiga | `src/cone.rs:108`, `:110`; `src/cylinder.rs:104`, `:106` | 5, proposto pelo agente |
+| Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 1 pixel do `cap13`; eram 6 com a câmera antiga | `src/cone.rs:123`, `:125`; `src/cylinder.rs:117`, `:119` | 5, proposto pelo agente |
 | Base do cubo de vidro do `cap12` com a cor decidida por arredondamento: a base está na altura do chão. Granulado nas duas pontas (perto de x 160 a 390 e de x 780 a 963, y 690 a 800) e faixas escuras no resto. Erguer o cubo 0,0005 muda 3,49% da imagem, quase tudo na base. **Ligado à trava do passo 3** (a pessoa, 2026-12-31): mudar a ordem das contas pode mudar esses pixels [previsão]. Não corrigir agora (a pessoa, 2026-12-30) | `caps/cap12.rs:56` | sem passo; atenção no 3 |
-| Cone: ponto errado em raio paralelo à lateral | `src/cone.rs:73` | 5 |
+| Cone: ponto errado em raio paralelo à lateral. Medido na P5a: o `t` dá 1,25, e pela geometria é 2,5. O teste da P5a compara `each_t` com a lista nesse raio, para não gravar o erro como certo | `src/cone.rs:49` | 5 |
+| O teste do raio que erra a lateral do cone só funciona porque a tampa do cone é maior do que devia. Corrigida a tampa, ele passa sem vigiar nada: rever junto | `tests/speed_guard.rs`, `a_cone_tests_its_caps_only_when_the_side_math_reaches_the_end` | 5 |
+| Erros nas formas que continuam sem teste, achados pelo revisor da P5a; o código não tem nenhum. **Todas:** `origin` usada na conta do plano, do cubo, do cone ou do cilindro, que hoje a ignoram. **Esfera:** ignorar `radius`, ou usar `radius²`. **Cubo:** `tmin >= tmax`; limite do raio paralelo. **Triângulo:** limite do determinante; sem `u > 1`. **Cone:** `<=` no mínimo; tampa com `<` ou com `y²`; limite de `a` = 0, ou parar ali e pedir as tampas; lateral sem ordenar. **Cilindro:** limite de `a` = 0; `t` repetido. **Cone e cilindro:** tampas sem o teste de raio horizontal | [relatório](../reports/step-03/stop-4.md), seção 19 | 5 |
 
 **Imagens da raiz e README (D-22)**
 **Gatilho:** regravar uma vez só, depois do passo 5 e obrigatoriamente antes do pull request da `enki` para a `master`. O pull request não abre com o README mostrando a câmera antiga.
@@ -93,7 +96,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 **Librarian (D-23)**
 - Ele mede outro clone, parado em `e38254b`. **Gatilho:** o dia em que a pessoa o levar para um commit novo; essa parte é dela.
 - Os passos 2 e 4 devem mudar as imagens de `librarian_measure*`, mesmo sem tocar nos arquivos dele. O passo 2, medido no código final ([relatório](../reports/step-02/stop-3.md), seção 5); o 4, [previsão]. `src/bin/librarian_measure.rs:67`
-- Os `count!()` ficam nas funções que o passo 3 vai acelerar; a D-30 diz como mudam. [verificado] `src/object.rs:30`, `src/triangle.rs:39`
+- Os `count!()` ficam nas funções que o passo 3 vai acelerar; a D-30 diz como mudam. [verificado] `src/object.rs:34`, `src/triangle.rs:54`
 
 **Trava do passo 3 (D-23)**
 - **Atenção ao `cap12`** (a pessoa, 2026-12-31): a base do cubo de vidro tem a cor decidida por arredondamento. Mudar a ordem das contas pode mudar esses pixels, e o passo 3 promete imagem idêntica: se mudarem, é erro grave 3 e parada.

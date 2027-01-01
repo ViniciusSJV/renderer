@@ -1,7 +1,7 @@
 // Passo 3 (D-27): estes testes existem antes das mudancas de velocidade, porque os 221 de antes deixavam
 // passar a maioria dos erros plantados na medicao. Cada um guarda o que uma das mudancas pode estragar.
 use std::panic::{catch_unwind, AssertUnwindSafe};
-use renderer::{assert_equivalent, equivalent::Equivalence};
+use renderer::{assert_equivalent, equivalent::Equivalence, EPSILON};
 use renderer::{camera::Camera, color::Color, cone::Cone, cube::Cube, cylinder::Cylinder, groups::Groups};
 use renderer::{lights::Light, materials::Material, matrix::Matrix};
 use renderer::{obj::{build_bvh, load_bvh_smooth}, object::{Intersectable, Object}};
@@ -402,6 +402,170 @@ fn the_inverse_has_the_same_bits_as_the_frozen_math() {
         for row in 0..4 {
             for column in 0..4 {
                 assert_eq!(inverse[row][column].to_bits(), expected[row][column].to_bits(), "matriz {i}, linha {row}, coluna {column}");
+            }
+        }
+    }
+}
+
+// Passo 3 (D-44): daqui ao fim, os t esperados sao numeros fixos, calculados a mao. Comparar each_t com
+// local_intersect nao basta, porque um usa o outro: os dois errariam juntos.
+fn ray(origin: [f64; 3], direction: [f64; 3]) -> Ray {
+    let ([x, y, z], [dx, dy, dz]) = (origin, direction);
+    Ray::new(Tuple::point(x, y, z), Tuple::vector(dx, dy, dz))
+}
+
+fn each(shape: &impl Intersectable, ray: Ray) -> Vec<f64> {
+    let mut list = vec![];
+    shape.each_t(ray, &mut |t| list.push(t));
+    list
+}
+
+/// Confere os t, na ordem, pelos tres caminhos: a forma, `Object`, e a lista de `local_intersect`.
+fn check<S: Intersectable + Into<Object> + Copy>(name: &str, shape: S, ray: Ray, expected: &[f64]) {
+    let object: Object = shape.into();
+    assert_eq!(each(&shape, ray), expected, "{name}: each_t da forma");
+    assert_eq!(each(&object, ray), expected, "{name}: each_t de Object");
+    let list: Vec<f64> = object.local_intersect(ray).data.iter().map(|hit| hit.t).collect();
+    assert_eq!(list, expected, "{name}: local_intersect");
+}
+
+fn closed_cylinder(minimum: f64, maximum: f64) -> Cylinder {
+    let mut cylinder = Cylinder::default();
+    (cylinder.minimum, cylinder.maximum, cylinder.closed) = (minimum, maximum, true);
+    cylinder
+}
+
+fn closed_cone(minimum: f64, maximum: f64) -> Cone {
+    let mut cone = Cone::default();
+    (cone.minimum, cone.maximum, cone.closed) = (minimum, maximum, true);
+    cone
+}
+
+#[test]
+fn each_shape_gives_every_t_in_the_expected_order() {
+    let (forward, far) = ([0., 0., 1.], [9., 9., -5.]);
+
+    let sphere = Sphere::new(Tuple::point(0., 0., 1.), 1.);
+    check("esfera", sphere, ray([0., 0., -5.], forward), &[5., 7.]);
+    check("esfera, raio fora", sphere, ray(far, forward), &[]);
+    check("esfera, tangente", sphere, ray([1., 0., -5.], forward), &[6., 6.]);
+
+    let plane = Plane::default();
+    check("plano", plane, ray([0., 10., 0.], [0., -2., 0.]), &[5.]);
+    check("plano, no limite do paralelo", plane, ray([0., -EPSILON, 0.], [1., EPSILON, 0.]), &[1.]);
+    check("plano, logo abaixo do limite", plane, ray([0., -EPSILON, 0.], [1., EPSILON * 0.999, 0.]), &[]);
+    check("plano, raio que nasce nele", plane, ray([0., 0., 0.], [0., -2., 0.]), &[0.]);
+    check("plano, raio paralelo", plane, ray([0., 10., 0.], forward), &[]);
+
+    let cube = Cube::new(Tuple::point(0., 0., 0.), Tuple::point(2., 3., 4.));
+    check("cubo, eixo x", cube, ray([-5., 0., 0.], [1., 0., 0.]), &[3., 7.]);
+    check("cubo, eixo y", cube, ray([0., -5., 0.], [0., 1., 0.]), &[2., 8.]);
+    check("cubo, eixo z", cube, ray([0., 0., -5.], forward), &[1., 9.]);
+    check("cubo, raio fora", cube, ray(far, forward), &[]);
+
+    let triangle = Triangle::new(Tuple::point(0., 0., 0.), Tuple::point(1., 0., 0.), Tuple::point(0., 1., 0.));
+    for (x, y) in [(0.25, 0.25), (0., 0.), (1., 0.), (0., 1.), (0.5, 0.5)] {
+        check(&format!("triangulo em {x}, {y}"), triangle, ray([x, y, -5.], forward), &[5.]);
+    }
+    for (x, y) in [(-0.25, 0.25), (0.25, -0.25), (0.75, 0.75), (1.25, 0.)] {
+        check(&format!("triangulo, fora em {x}, {y}"), triangle, ray([x, y, -5.], forward), &[]);
+    }
+
+    // A tampa de baixo sai antes da de cima, e as tampas saem depois da lateral, mesmo com t menor.
+    let cylinder = closed_cylinder(-1., 1.);
+    check("cilindro, lateral", cylinder, ray([0., 0., -5.], forward), &[4., 6.]);
+    check("cilindro, paralelo ao eixo", cylinder, ray([0., 3., 0.], [0., -1., 0.]), &[4., 2.]);
+    check("cilindro, lateral e tampa", cylinder, ray([0., 2., 0.], [0.5, -1., 0.]), &[2., 1.]);
+    check("cilindro, raio fora", cylinder, ray(far, forward), &[]);
+    check("cilindro, tangente", cylinder, ray([1., 0., -5.], forward), &[5., 5.]);
+    check("cilindro, acima", cylinder, ray([0., 2., -5.], forward), &[]);
+    check("cilindro, abaixo", cylinder, ray([0., -2., -5.], forward), &[]);
+
+    let cone = closed_cone(-1., 1.);
+    check("cone, lateral", cone, ray([0., 0.5, -5.], forward), &[4.5, 5.5]);
+    check("cone, pelo eixo", cone, ray([0., 3., 0.], [0., -1., 0.]), &[3., 3., 4., 2.]);
+    check("cone, acima", cone, ray([0., 2., -5.], forward), &[]);
+    check("cone, abaixo", cone, ray([0., -2., -5.], forward), &[]);
+
+    // O raio que ja passou da forma, ou nasce dentro dela: o t negativo tambem sai. O vidro precisa dele.
+    let (inside, behind) = ([0., 0., 0.], [0., 0., 5.]);
+    check("esfera, de dentro", sphere, ray([0., 0., 1.], forward), &[-1., 1.]);
+    check("esfera, atras", sphere, ray(behind, forward), &[-5., -3.]);
+    check("plano, atras", plane, ray([0., -10., 0.], [0., -2., 0.]), &[-5.]);
+    check("cubo, de dentro", cube, ray(inside, [1., 0., 0.]), &[-2., 2.]);
+    check("cubo, atras", cube, ray([5., 0., 0.], [1., 0., 0.]), &[-7., -3.]);
+    check("triangulo, atras", triangle, ray([0.25, 0.25, 5.], forward), &[-5.]);
+    check("cilindro, de dentro", cylinder, ray(inside, forward), &[-1., 1.]);
+    check("cilindro, atras", cylinder, ray(behind, forward), &[-6., -4.]);
+    check("cilindro, tampas atras", cylinder, ray([0., -3., 0.], [0., -1., 0.]), &[-2., -4.]);
+    check("cone, de dentro", cone, ray([0., 0.5, 0.], forward), &[-0.5, 0.5]);
+    check("cone, atras", cone, ray([0., 0.5, 5.], forward), &[-5.5, -4.5]);
+    check("cone, lateral e tampas atras", cone, ray([0., -3., 0.], [0., -1., 0.]), &[-3., -3., -2., -4.]);
+
+    // So aqui o esperado vem da lista: no raio paralelo a lateral do cone o t de hoje e errado (defeito
+    // conhecido, passo 5), e um numero fixo gravaria o erro como certo.
+    let (open, parallel) = (closed_cone(-9., 9.), ray([0., 0., -5.], [0., 1., 1.]));
+    let list: Vec<f64> = open.local_intersect(parallel).data.iter().map(|hit| hit.t).collect();
+    assert_eq!(list.len(), 1, "cone, paralelo a lateral");
+    assert_eq!(each(&open, parallel), list, "cone, paralelo a lateral: each_t da forma");
+    assert_eq!(each(&Object::from(open), parallel), list, "cone, paralelo a lateral: each_t de Object");
+
+    // Com NaN, each_t entrega o NaN, sem calar. So aqui: a lista quebra ao ordenar dois t quando um e NaN.
+    assert!(matches!(each(&plane, ray([0., 1., 0.], [0., f64::NAN, 0.]))[..], [t] if t.is_nan()), "plano com NaN");
+    let corner = each(&Cube::default(), ray([1., 1., 1.], [0., 0., 0.]));
+    assert!(matches!(corner[..], [_, t] if t.is_nan()), "cubo com NaN: {corner:?}");
+}
+
+#[test]
+fn a_cone_tests_its_caps_only_when_the_side_math_reaches_the_end() {
+    // O raio corre sobre a lateral: a conta para, e as tampas nao entram. Testadas fora de hora, dariam -2 e 0.
+    check("raio sobre a lateral", closed_cone(-1., 1.), ray([1., 1., 0.], [1., 1., 0.]), &[]);
+    // O raio erra a lateral perto da tampa de cima. Testada fora de hora, ela daria 0.
+    // So tem forca enquanto a tampa do cone for maior do que devia (defeito conhecido, passo 5). Com a tampa
+    // certa, este raio nao a toca em nenhuma hora: rever este caso la.
+    check("raio que erra a lateral", closed_cone(-0.5, 0.5), ray([0.6, 0.5, 0.], [0., 0.1, 1.]), &[]);
+}
+
+#[test]
+fn a_ray_that_misses_the_cylinder_side_never_touches_its_caps() {
+    // Raio na quina da tampa, achado pelo revisor da P5a: a lateral diz que errou por 7e-15, e a conta da
+    // tampa, sozinha, aceitaria t = 3. Na conta exata ele toca a quina por um fio: o [] e a resposta da conta de
+    // antes da P5a, que nao pode mudar.
+    let corner = ray([0.8977832265025368, 0.720805929620788, -3.032158517988579],
+        [0.03388088384809683, -0.07360197654026268, 0.9994258780468274]);
+    check("quina da tampa", closed_cylinder(-1., 0.5), corner, &[]);
+}
+
+#[test]
+fn a_hit_carries_its_own_object_with_material_and_normals() {
+    let forward = ray([0.25, 0.25, -5.], [0., 0., 1.]);
+    let down = ray([0.25, 5., 0.25], [0., -1., 0.]);
+    let (point, vector) = (Tuple::point, Tuple::vector);
+    let normals = [vector(1., 0., 0.), vector(0., 1., 0.), vector(0., 0., -1.)];
+    let smooth = Triangle::smooth(point(0., 0., 0.), point(1., 0., 0.), point(0., 1., 0.), normals[0], normals[1], normals[2]);
+
+    // Nenhum campo fica no valor padrao, senao um acerto com a forma padrao passaria.
+    let at = point(0.5, 0.5, 0.5);
+    let shapes: [(&str, Object, Ray, usize); 8] = [
+        ("esfera", Sphere::new(point(0., 0., 1.), 4.).into(), forward, 2),
+        ("plano", Plane::new(point(0., 0., 3.)).into(), down, 1),
+        ("cubo", Cube::new(at, point(1., 2., 3.)).into(), forward, 2),
+        ("cilindro, lateral", Cylinder { origin: at, ..closed_cylinder(-1., 1.) }.into(), forward, 2),
+        ("cilindro, tampas", Cylinder { origin: at, ..closed_cylinder(-1., 1.) }.into(), down, 2),
+        ("cone, lateral", Cone { origin: at, ..closed_cone(-1., 1.) }.into(), ray([0., 0.5, -5.], [0., 0., 1.]), 2),
+        ("cone, lateral e tampas", Cone { origin: at, ..closed_cone(-1., 1.) }.into(), down, 4),
+        ("triangulo suave", smooth.into(), forward, 1),
+    ];
+    for (name, shape, ray, hits) in shapes {
+        let object = moved(painted(shape, Color::new(0.2, 0.4, 0.6)), shift(1., 2., 3.));
+        let list = object.local_intersect(ray).data;
+        assert_eq!(list.len(), hits, "{name}");
+        for hit in list {
+            assert_eq!(hit.object.material().color, Color::new(0.2, 0.4, 0.6), "{name}: material");
+            assert_eq!(hit.object.transform(), shift(1., 2., 3.), "{name}: transform");
+            assert_eq!(hit.object, object, "{name}: o objeto inteiro");
+            if let Object::Triangle(triangle) = hit.object {
+                assert_eq!(triangle.normals, Some(normals), "{name}: normais");
             }
         }
     }

@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P5a, sobre a P4 (00b742e). Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 241, "depois": 241, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 25856, "grupos": 280884, "caixas": 280884, "objetos_em_grupo": 160085, "triangulos": 160085, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "contador_movido": "o do triangulo sai de local_intersect e vai para each_t (D-30): muda a linha, nao o numero",
+    "local_same": "os 8 hashes da P5a iguais aos da P4",
+    "tempo_contra_P4": "sem ganho previsto; nenhuma cena piora mais de 3%"
+  },
+  "erros_plantados": {
+    "R4, tampas do cone testadas mesmo quando a lateral devolve falso": "0 testes; muda o hash do cone fechado (caso 6), e so ele",
+    "o mesmo no cilindro": "muda o hash do cilindro fechado (caso 4); nos testes, nao sei",
+    "tampas ordenadas junto com a lateral, cone e cilindro": "mudam os hashes 4 e 6; nenhum teste",
+    "plano com >= EPSILON": "muda o hash do plano (caso 1); na conferencia do NaN do speed_guard, nao sei",
+    "cilindro paralelo sem tampas": "teste antigo do cilindro fechado e caso 4",
+    "normal suave trocada": "caso 5 dos testes; o hash nao ve, porque so olha t",
+    "contador do triangulo retirado": "nenhum teste e nenhum hash; so a contagem"
+  }
+}

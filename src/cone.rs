@@ -30,19 +30,65 @@ impl Cone {
         (x.powi(2) + z.powi(2)) <= y.abs()
     }
 
-    fn intersect_caps(&self, ray: Ray, xs: &mut Intersections) {
+    /// Entrega os `t` da lateral e devolve se as tampas ainda devem ser testadas.
+    /// Passo 3 (D-35): separada porque local_intersect ordena a lateral antes de as tampas entrarem, e as
+    /// tampas so sao testadas quando a conta da lateral chega ao fim.
+    fn each_side<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) -> bool {
+        let a = local_ray.direction.x * local_ray.direction.x - local_ray.direction.y * local_ray.direction.y +
+            local_ray.direction.z * local_ray.direction.z;
+
+        let b = 2.0 * local_ray.origin.x * local_ray.direction.x - 2.0 * local_ray.origin.y * local_ray.direction.y +
+            2.0 * local_ray.origin.z * local_ray.direction.z;
+
+        let c = local_ray.origin.x * local_ray.origin.x - local_ray.origin.y * local_ray.origin.y + local_ray.origin.z * local_ray.origin.z;
+
+        if a.equivalent(0.) {
+            if b.equivalent(0.) {
+                return false;
+            }
+            let t = -c / (2. * b);
+            emit(t);
+        }
+
+        let disc = b.powi(2) - 4. * a * c;
+
+        if disc < 0. {
+            return false;
+        }
+
+        let mut t0 = (-b - disc.sqrt()) / (2. * a);
+        let mut t1 = (-b + disc.sqrt()) / (2. * a);
+
+        if t0 > t1 {
+            swap(&mut t0, &mut t1);
+        }
+
+        let y0 = local_ray.origin.y + t0 * local_ray.direction.y;
+        if self.minimum < y0 && y0 < self.maximum {
+            emit(t0);
+        }
+
+        let y1 = local_ray.origin.y + t1 * local_ray.direction.y;
+        if self.minimum < y1 && y1 < self.maximum {
+            emit(t1);
+        }
+
+        true
+    }
+
+    fn intersect_caps<F: FnMut(f64)>(&self, ray: Ray, emit: &mut F) {
         if !self.closed || ray.direction.y.equivalent(0.) {
             return;
         }
 
         let mut t = (self.minimum - ray.origin.y) / ray.direction.y;
         if self.check_cap(ray, t) {
-            xs.data.push(Intersection::new(t, Object::from(*self)));
+            emit(t);
         }
 
         t = (self.maximum - ray.origin.y) / ray.direction.y;
         if self.check_cap(ray, t) {
-            xs.data.push(Intersection::new(t, Object::from(*self)));
+            emit(t);
         }
     }
 }
@@ -55,51 +101,20 @@ impl Default for Cone {
 
 impl Intersectable for Cone {
     fn local_intersect(&self, local_ray: Ray) -> Intersections {
-
-        let a = local_ray.direction.x * local_ray.direction.x - local_ray.direction.y * local_ray.direction.y +
-            local_ray.direction.z * local_ray.direction.z;
-
-        let b = 2.0 * local_ray.origin.x * local_ray.direction.x - 2.0 * local_ray.origin.y * local_ray.direction.y +
-            2.0 * local_ray.origin.z * local_ray.direction.z;
-
-        let c = local_ray.origin.x * local_ray.origin.x - local_ray.origin.y * local_ray.origin.y + local_ray.origin.z * local_ray.origin.z;
-
-        let mut xs: Vec<Intersection> = vec![];
-
-        if a.equivalent(0.) {
-            if b.equivalent(0.) {
-                return Intersections::new(vec![]);
-            }
-            let t = -c / (2. * b);
-            xs.push(Intersection::new(t, Object::from(*self)));
-        }
-
-        let disc = b.powi(2) - 4. * a * c;
-
-        if disc < 0. {
-            return Intersections::new(xs);
-        }
-
-        let mut t0 = (-b - disc.sqrt()) / (2. * a);
-        let mut t1 = (-b + disc.sqrt()) / (2. * a);
-
-        if t0 > t1 {
-            swap(&mut t0, &mut t1);
-        }
-
-        let y0 = local_ray.origin.y + t0 * local_ray.direction.y;
-        if self.minimum < y0 && y0 < self.maximum {
-            xs.push(Intersection::new(t0, Object::from(*self)));
-        }
-
-        let y1 = local_ray.origin.y + t1 * local_ray.direction.y;
-        if self.minimum < y1 && y1 < self.maximum {
-            xs.push(Intersection::new(t1, Object::from(*self)));
-        }
-
+        let mut xs = vec![];
+        let caps = self.each_side(local_ray, &mut |t| xs.push(Intersection::new(t, Object::from(*self))));
         let mut intersections = Intersections::new(xs);
-        self.intersect_caps(local_ray, &mut intersections);
+        // Passo 3 (D-35): as tampas entram no fim, sem ordenar de novo: e a ordem de antes.
+        if caps {
+            self.intersect_caps(local_ray, &mut |t| intersections.data.push(Intersection::new(t, Object::from(*self))));
+        }
         intersections
+    }
+
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+        if self.each_side(local_ray, emit) {
+            self.intersect_caps(local_ray, emit);
+        }
     }
 
     fn local_normal_at(&self, local_point: Tuple) -> Tuple {

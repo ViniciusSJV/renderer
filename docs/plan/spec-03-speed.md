@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -26,6 +26,8 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-41:** P3 com P4 e P7 com P8, em duas rodadas.
 - **D-42:** NaN ou infinito no raio, com transform identidade, pode deixar de quebrar; é limite aceito.
 - **D-43:** três testes a mais, antes da P5a.
+- **D-44:** cada forma reserva na lista só os lugares que usa; quatro testes de `each_t` e do objeto do acerto, na P5a.
+- **D-45:** a P5a pode piorar cerca de 5% na `librarian_measure`; a P5b responde pelas duas.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -52,9 +54,10 @@ let shadowed = behind || self.is_shadowed(comps.over_point, light);
 ```
 
 ### P5a. As formas entregam cada `t`, sem mudar o resultado
-As seis formas e `src/object.rs`. O render ainda não usa nada disto.
+As seis formas e `src/object.rs`. O render só passa por `each_t` dentro de `local_intersect`.
 - Cada forma ganha `each_t`, que entrega cada `t` sem criar lista nem copiar o objeto. A conta sai de `local_intersect` sem mudar, e `local_intersect` passa a usá-la.
 - **`local_intersect` devolve a mesma lista de hoje, na mesma ordem.** No cone e no cilindro fechados, as tampas entram depois de a lateral ser ordenada, e só quando a conta da lateral chega ao fim. Por isso a lateral fica em `each_side`, que diz se as tampas ainda devem ser testadas.
+- **A lista reserva só os lugares que a forma usa, e só no primeiro acerto** (D-44): 2 na esfera e no cubo, 1 no plano e no triângulo. Cone e cilindro reservam 4, como antes.
 - **O plano entrega o NaN, como hoje:** `if !(direcao.abs() < EPSILON)`, e não `>= EPSILON`.
 
 ### P5b. Uma lista só por raio, apontando para o objeto
@@ -111,13 +114,13 @@ Nas cópias, cada etapa deu os 12 hashes, e também os mesmos bits de cor antes 
 | P2 | **+1,5%** (+1,9 a +0,8) | -48% (-42 a -50) | `librarian_measure` -40%; `cena_video` até +3% |
 | P3 | -73% (-73 a -74) | -19% (-8 a -24) | `cena_video` -70% |
 | P4 | -16% (-15 a -18) | -3% (+3 a -8), dentro da variação | `cena_video` -13% |
-| P5a | não medida | não medida | piorar mais de 3% em qualquer uma |
+| P5a | não medida | não medida | piorar mais de 3% em qualquer uma; aceitos +5,8% e +5,3% na `librarian_measure` (D-45) |
 | P5b, contra a **P4** | -39% (-36 a -40) | -53% (-52 a -55) | -34% e -48% |
 | P6 | -21% (-12 a -21) | -13% (-13 a -14) | -17% e -10% |
 | P7 | -6% (-6 a -16) | -24% (-22 a -25) | `librarian_measure` -20% |
 | P8 | -14% (-14 a -15) | -14% (-13 a -15) | -11% e -11% |
 
-A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ganho exato varia. Proposta do agente, validada pela pessoa. Vale também a regra da D-29, menos na P5a, que não precisa trazer ganho (D-35). **A P2 piora um pouco a `cena_video`;** está dentro da regra.
+A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ganho exato varia. Proposta do agente, validada pela pessoa. Vale também a regra da D-29, menos na P5a, que não precisa trazer ganho (D-35). **Se a P5b não der -48% na `librarian_measure` contra a P4, parar: a P5a volta para decisão junto com ela (D-45).** **A P2 piora um pouco a `cena_video`;** está dentro da regra.
 
 **No fechamento (P9):**
 
@@ -135,6 +138,10 @@ A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ga
 - Conta o `render_ms` que o programa imprime; o tempo total vai ao lado. O PNG de cada rodada tem de ser igual ao da parada anterior.
 - **Com gravação de vídeo:** o agente escreve "PAUSE A GRAVAÇÃO" e espera "pausada"; ao fim, "PODE GRAVAR".
 - O roteiro é descartável e fica fora do repositório.
+- **Antes da P7, mudar o rodízio** (a pessoa, 2027-01-01). Na `librarian_measure`, o controle saiu mais lento que o original nos cinco blocos de 2027-01-01, de 2,2% a 3,9%, com o mesmo código.
+  - **A posição pode explicar, mas não está provado** [leitura do roteiro da P5a]: a ordem só alterna entre P4, controle, nova e o inverso. O controle roda **sempre no meio**; a P4, sempre numa ponta. Em 2 das 4 passagens de uma rodada para a outra, a P4 roda logo depois dela mesma; o controle, nunca. E, com 5 rodadas, a P4 abre 3 e fecha 2. Inverter a ordem só compensa o que cresce aos poucos, como o calor; não compensa estar no meio ou na ponta. O roteiro do bloco da P3 e P4 não foi guardado: dele só se sabe que também invertia.
+  - **Como evitar:** com três versões, usar as 6 ordens possíveis, uma por rodada, em 6 rodadas: cada versão fica 2 vezes em cada posição. Sortear a sequência das ordens, sem a mesma versão duas vezes seguidas na troca de rodada. Antes de cada cena, uma medida jogada fora. Anotar a posição ao lado de cada tempo.
+  - **Como saber se resolveu:** o controle deve sair ora mais lento, ora mais rápido. Se continuar sempre para o mesmo lado, a causa é outra: parar e mostrar antes de concluir sobre um ganho pequeno.
 
 ## Contadores (D-30)
 **O que muda de lugar**
@@ -189,8 +196,12 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 20 | Subgrupo com transform próprio, dentro de um grupo com transform | `t`, cor e sombra pelo lugar certo | depois da P4 (D-43) |
 | 21 | Só a última linha da matriz é diferente | não é identidade: `t` com a conta do `w` | depois da P4 (D-43) |
 | 22 | Luz na altura exata da superfície: a conta dá 0 | o brilho continua | depois da P4 (D-43) |
+| 23 | Os `t` de cada forma, com números fixos | a ordem da lista, as tampas, as arestas do triângulo, o limite do plano e o NaN, por `each_t` da forma, de `Object` e por `local_intersect` | P5a (D-44) |
+| 24 | Cone: raio sobre a lateral, e raio que a erra | nenhum acerto: as tampas não entram | P5a (D-44) |
+| 25 | Cilindro: raio na quina da tampa que erra a lateral | nenhum acerto | P5a (D-44) |
+| 26 | O objeto do acerto | é o da forma, com material, transform, limites e normais suaves | P5a (D-44) |
 
-**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43 e até a P5b, 241; da P6 em diante, 243.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); da P6 em diante, 247.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -251,6 +262,8 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-41 | "Paradas"; "Commits" | um commit por mudança |
 | D-42 | "O que não muda"; "Limites que ficam"; "Paradas", atenção da P6 | `status.md`, "Para acompanhar" |
 | D-43 | "Casos perigosos e testes" | casos 20 a 22 |
+| D-44 | P5a; "Casos perigosos e testes" | casos 23 a 26 |
+| D-45 | "Previsão do ganho"; "Critério de pronto" | rodízio da P5b contra a P4 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -302,7 +315,7 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | P3 | `matrix.rs`, `ray.rs`, `groups.rs`, `object.rs`, `patterns.rs`, `docs/` | `Passo 3, P3: nao inverte a matriz identidade` |
 | P4 | `world.rs`, `docs/` | `Passo 3, P4: sem raio de sombra quando a luz esta atras da superficie` |
 | depois da P4 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes de subgrupo, ultima linha da matriz e luz na altura exata (D-43)` |
-| P5a | as seis formas, `object.rs`, `docs/` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
+| P5a | as seis formas, `object.rs`, `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
 | P5b | `object.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `docs/` | `Passo 3, P5b: uma lista de acertos por raio, sem copiar o objeto` |
 | P6 | `bounds.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `tests/shadow_nan.rs`, `docs/` | `Passo 3, P6: a sombra para no primeiro acerto valido (D-34)` |
 | P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
@@ -310,10 +323,10 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 243 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 247 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
-- Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%.
+- Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%, com a exceção da D-45.
 - A contagem da malha bate com a tabela.
 - O fechamento mostra o tempo com e sem a compilação.
 - `node tools/ruler/history.js`: 0 misturados.

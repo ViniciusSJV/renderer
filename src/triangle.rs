@@ -36,12 +36,27 @@ impl Triangle {
 
 impl Intersectable for Triangle {
     fn local_intersect(&self, local_ray: Ray) -> Intersections {
+        let mut xs = vec![];
+        self.each_t(local_ray, &mut |t| {
+            // Passo 3 (D-44): reserva so o unico lugar que o triangulo usa, e so quando ha acerto. Sem isto, a lista
+            // reserva 4 lugares, cada um com a copia do objeto, e o render fica mais lento.
+            if xs.is_empty() {
+                xs.reserve_exact(1);
+            }
+            xs.push(Intersection::new(t, Object::from(*self)));
+        });
+        Intersections::new(xs)
+    }
+
+    // Passo 3 (D-35): a conta saiu de local_intersect sem mudar; aqui ela entrega cada t sem criar lista.
+    // Passo 3 (D-30): o count! veio junto com a conta, para contar a mesma coisa.
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
         crate::count!();
         let dir_cross_e2 = local_ray.direction.cross(self.e2);
         let det = self.e1.dot(dir_cross_e2);
 
         if det.abs() < EPSILON {
-            return  Intersections::new(vec![]);
+            return;
         }
 
         let f = 1.0 / det;
@@ -50,21 +65,19 @@ impl Intersectable for Triangle {
         let u = f * p1_to_origin.dot(dir_cross_e2);
 
         if u < 0. || u > 1. {
-            return  Intersections::new(vec![]);
+            return;
         }
 
         let origin_cross_e1 = p1_to_origin.cross(self.e1);
         let v = f * local_ray.direction.dot(origin_cross_e1);
 
         if v < 0. || (u + v) > 1. {
-            return  Intersections::new(vec![]);
+            return;
         }
 
         let t = f * self.e2.dot(origin_cross_e1);
 
-        Intersections::new(vec![
-            Intersection::new(t, Object::from(*self))
-        ])
+        emit(t);
     }
 
     fn local_normal_at(&self, local_point: Tuple) -> Tuple {

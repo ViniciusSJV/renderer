@@ -38,7 +38,7 @@
 | D-32 | O `t` NaN seria conferido na montagem do mundo | 2026-12-31 | substituída pela D-34 | [step-03](decisions/step-03.md#d-32) |
 | D-33 | As inversas que sobram ficam de fora | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-33) |
 | D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-34) |
-| D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-35) |
+| D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale; exceção para a P5a na D-45 | [step-03](decisions/step-03.md#d-35) |
 | D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
 | D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale; a contagem mudou com a D-39 | [step-03](decisions/step-03.md#d-37) |
 | D-38 | O passo 6, a página web, sai do plano; a câmera que olha na direção do `up` fica como limite conhecido | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-38) |
@@ -46,6 +46,8 @@
 | D-40 | Objeto muito pequeno e cor NaN ou infinita ficam como limite conhecido; a spec do passo 5 confere se o CSG gera pedaços pequenos | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-40) |
 | D-41 | P3 e P4 numa rodada só, P7 e P8 em outra; um commit por mudança, um "validado" por grupo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-41) |
 | D-42 | NaN ou infinito no raio pode deixar de quebrar desde a P3: limite aceito, sem mudar código | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-42) |
-| D-43 | Três testes a mais antes da P5a: subgrupo, última linha da matriz e conta exatamente 0; 241 testes, e 243 da P6 em diante | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-43) |
+| D-43 | Três testes a mais antes da P5a: subgrupo, última linha da matriz e conta exatamente 0; 241 testes, e 243 da P6 em diante | 2027-01-01 | vale; a contagem mudou com a D-44 | [step-03](decisions/step-03.md#d-43) |
+| D-44 | Na P5a, cada forma reserva na lista só os lugares que usa, numa tentativa só; os testes do `each_t` entram na P5a | 2027-01-01 | vale; os 5% que sobraram, na D-45 | [step-03](decisions/step-03.md#d-44) |
+| D-45 | A P5a pode piorar cerca de 5% na `librarian_measure`, só nesta parada; se a P5b não ganhar 48% contra a P4, parar, e a P5a volta para decisão junto | 2027-01-01 | vale; exceção à D-35 | [step-03](decisions/step-03.md#d-45) |
 
 O próximo número livre está em [inbox.md](inbox.md).

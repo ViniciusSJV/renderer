@@ -25,13 +25,24 @@ impl Default for Plane {
 
 impl Intersectable for Plane {
     fn local_intersect(&self, local_ray: Ray) -> Intersections {
-        if local_ray.direction.y.abs() < EPSILON {
-            Intersections::new(vec![])
-        } else {
+        let mut xs = vec![];
+        self.each_t(local_ray, &mut |t| {
+            // Passo 3 (D-44): reserva so o unico lugar que o plano usa, e so quando ha acerto. Sem isto, a lista
+            // reserva 4 lugares, cada um com a copia do objeto, e o render fica mais lento.
+            if xs.is_empty() {
+                xs.reserve_exact(1);
+            }
+            xs.push(Intersection::new(t, Object::from(*self)));
+        });
+        Intersections::new(xs)
+    }
+
+    // Passo 3 (D-35): a conta saiu de local_intersect sem mudar; aqui ela entrega cada t sem criar lista.
+    // Passo 3 (D-34): `!(... < EPSILON)`, e nao `>= EPSILON`: com NaN, o plano entrega o t NaN, sem calar.
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+        if !(local_ray.direction.y.abs() < EPSILON) {
             let t = -local_ray.origin.y / local_ray.direction.y;
-            Intersections::new(vec![
-                Intersection::new(t,  Object::from(*self))
-            ])
+            emit(t);
         }
     }
 

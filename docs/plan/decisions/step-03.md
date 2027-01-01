@@ -134,3 +134,20 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Contagem:** 241 testes até a P5b e 243 da P6 em diante; muda a da D-39.
 - **Recusada:** deixar só como atenção do revisor.
 - **Onde entra:** spec do passo 3: casos 20 a 22, "Critério de pronto"; `tests/speed_guard.rs`; `CLAUDE.md`, linha dos testes.
+
+## D-44
+**Cada forma reserva na lista só os lugares que usa; uma tentativa só, ainda na P5a (a pessoa, 2027-01-01; opção recomendada pelo agente).**
+- **Por quê:** a P5a dava o mesmo resultado, mas piorava a `librarian_measure` em +22,2% e, no bloco repetido, +24,4%, contra o limite de 3% da D-35. A `cena_video` não mudava: +0,4% e -0,3%. A causa provável era a lista: reservava 4 lugares de 696 bytes, para guardar 1 ou 2 acertos.
+- **Condições (da pessoa):** as contas e a ordem não mudam; o tempo é medido antes do resto; se ainda piorar mais de 3%, parar sem tentar outra coisa.
+- **Os testes do `each_t` entram na P5a, e não na P5b (a pessoa):** com valores fixos, porque `local_intersect` usa `each_t` e comparar um com o outro não basta; e um teste de que o acerto leva o objeto certo.
+- **Resultado (2027-01-01):** ainda piora, +5,8% e +5,3%; aceito pela D-45. São quatro testes: 245 até a P5b e 247 da P6 em diante; muda a contagem da D-43.
+- **Recusadas:** aceitar a piora até a P5b, que tira essa lista do render; juntar a P5a e a P5b num commit.
+- **Onde entra:** spec do passo 3: P5a, "Casos perigosos e testes", "Critério de pronto"; `src/sphere.rs`, `src/cube.rs`, `src/plane.rs`, `src/triangle.rs`; `tests/speed_guard.rs`; `CLAUDE.md`, linha dos testes.
+
+## D-45
+**A P5a pode piorar cerca de 5% na `librarian_measure`: exceção ao limite de 3% da D-35, só nesta parada (a pessoa, 2027-01-01; opção recomendada pelo agente).**
+- **Números,** contra a P4, com a reserva da D-44: `librarian_measure` +5,8% e, no bloco repetido, +5,3%; `cena_video` +0,5% e -0,2%.
+- **Por quê (do agente):** o tempo está na lista de `local_intersect`, que a P5b tira do caminho do render; no ensaio, a P5 inteira deu -53% nesta cena. Investigar o resto seria trabalho num código que sai do render na parada seguinte.
+- **Condição (da pessoa):** se a P5b não ganhar pelo menos 48% contra a P4 na `librarian_measure`, parar; a P5a volta para decisão junto com ela.
+- **Recusadas:** juntar a P5a e a P5b num commit; investigar os 5% que sobram.
+- **Onde entra:** spec do passo 3: "Previsão do ganho", "Como medir o tempo", "Critério de pronto"; `handoff.md`.

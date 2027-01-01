@@ -50,23 +50,35 @@ impl Default for Cube {
 
 impl Intersectable for Cube {
     fn local_intersect(&self, local_ray: Ray) -> Intersections {
+        let mut xs = vec![];
+        self.each_t(local_ray, &mut |t| {
+            // Passo 3 (D-44): reserva so os 2 lugares que o cubo usa, e so quando ha acerto. Sem isto, a lista
+            // reserva 4 lugares, cada um com a copia do objeto, e o render fica mais lento.
+            if xs.is_empty() {
+                xs.reserve_exact(2);
+            }
+            xs.push(Intersection::new(t, Object::from(*self)));
+        });
+        Intersections::new(xs)
+    }
+
+    // Passo 3 (D-35): a conta saiu de local_intersect sem mudar; aqui ela entrega cada t sem criar lista.
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
         let (xt_min, xt_max) = self.check_axis(local_ray.origin.x, local_ray.direction.x, self.radius.x);
         let (yt_min, yt_max) = self.check_axis(local_ray.origin.y, local_ray.direction.y, self.radius.y);
         let (zt_min, zt_max) = self.check_axis(local_ray.origin.z, local_ray.direction.z, self.radius.z);
 
-        let arr_min = vec![xt_min, yt_min, zt_min];
-        let arr_max = vec![xt_max, yt_max, zt_max];
+        let arr_min = [xt_min, yt_min, zt_min];
+        let arr_max = [xt_max, yt_max, zt_max];
         let tmin = arr_min.iter().fold(0.0/0.0, |m, v| v.max(m));
         let tmax = arr_max.iter().fold(0.0/0.0, |m, v| v.min(m));
 
         if tmin > tmax {
-            return Intersections::new(vec![])
+            return;
         }
 
-        Intersections::new(vec![
-            Intersection::new(tmin, Object::from(*self)),
-            Intersection::new(tmax, Object::from(*self))
-        ])
+        emit(tmin);
+        emit(tmax);
     }
 
     fn local_normal_at(&self, local_point: Tuple) -> Tuple {

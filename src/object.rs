@@ -13,6 +13,10 @@ use crate::tuple::Tuple;
 
 pub trait Intersectable {
     fn local_intersect(&self, local_ray: Ray) -> Intersections;
+    /// Entrega cada `t` em que o raio toca a forma, sem criar lista nem copiar o objeto.
+    /// Passo 3 (D-35): a ordem e a da conta, sem ordenar; quem chama ordena.
+    /// O render so passa por aqui dentro de local_intersect.
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F);
     fn local_normal_at(&self, world_point: Tuple) -> Tuple;
     fn material(&self) -> Material;
     fn transform(&self) -> Matrix<4>;
@@ -101,6 +105,17 @@ impl Intersectable for Object {
             Object::Cylinder(ref cylinder) => cylinder.local_intersect(local_ray),
             Object::Cone(ref cone) => cone.local_intersect(local_ray),
             Object::Triangle(ref triangle) => triangle.local_intersect(local_ray),
+        }
+    }
+
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
+        match *self {
+            Object::Sphere(ref sphere) => sphere.each_t(local_ray, emit),
+            Object::Plane(ref plane) => plane.each_t(local_ray, emit),
+            Object::Cube(ref cube) => cube.each_t(local_ray, emit),
+            Object::Cylinder(ref cylinder) => cylinder.each_t(local_ray, emit),
+            Object::Cone(ref cone) => cone.each_t(local_ray, emit),
+            Object::Triangle(ref triangle) => triangle.each_t(local_ray, emit),
         }
     }
 

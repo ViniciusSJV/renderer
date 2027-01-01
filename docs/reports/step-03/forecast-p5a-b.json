@@ -1,0 +1,9 @@
+{
+  "meta": {
+    "origem": "P5a com a reserva da lista (D-44). Escrita antes de compilar e de medir. Soma-se a forecast-p5a.json, que nao muda.",
+    "o_que_muda": "esfera e cubo reservam 2 lugares; plano e triangulo, 1; so no primeiro acerto. Cone e cilindro ficam como estao: ja reservam 4, como na P4",
+    "testes": "241 passam antes dos testes novos",
+    "local_same": "os 8 hashes iguais aos da P4",
+    "tempo_contra_P4": "librarian_measure volta para dentro de 3%; cena_video nao muda"
+  }
+}

@@ -30,6 +30,20 @@ impl Default for Sphere {
 
 impl Intersectable for Sphere {
     fn local_intersect(&self, local_ray: Ray) -> Intersections {
+        let mut xs = vec![];
+        self.each_t(local_ray, &mut |t| {
+            // Passo 3 (D-44): reserva so os 2 lugares que a esfera usa, e so quando ha acerto. Sem isto, a lista
+            // reserva 4 lugares, cada um com a copia do objeto, e o render fica mais lento.
+            if xs.is_empty() {
+                xs.reserve_exact(2);
+            }
+            xs.push(Intersection::new(t, Object::from(*self)));
+        });
+        Intersections::new(xs)
+    }
+
+    // Passo 3 (D-35): a conta saiu de local_intersect sem mudar; aqui ela entrega cada t sem criar lista.
+    fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F) {
         let sphere_to_ray = local_ray.origin - self.origin;
         let a = local_ray.direction.dot(local_ray.direction);
         let b = 2. * local_ray.direction.dot(sphere_to_ray);
@@ -38,15 +52,13 @@ impl Intersectable for Sphere {
         let discriminant = b.powi(2) - 4. * a * c;
 
         if discriminant < 0. {
-            Intersections::new(vec![])
-        } else {
-            let t1 = (-b - discriminant.sqrt()) / (2. * a);
-            let t2 = (-b + discriminant.sqrt()) / (2. * a);
-            Intersections::new(vec![
-                Intersection::new(t1, Object::from(*self)),
-                Intersection::new(t2, Object::from(*self))
-            ])
+            return;
         }
+
+        let t1 = (-b - discriminant.sqrt()) / (2. * a);
+        let t2 = (-b + discriminant.sqrt()) / (2. * a);
+        emit(t1);
+        emit(t2);
     }
 
     fn local_normal_at(&self, local_point: Tuple) -> Tuple {
