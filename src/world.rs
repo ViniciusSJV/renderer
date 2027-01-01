@@ -1,6 +1,6 @@
 use crate::color::Color;
 use crate::equivalent::Equivalence;
-use crate::intersection::{Computations, Intersections};
+use crate::intersection::{Computations, Hit, Intersections};
 use crate::lights::Light;
 use crate::object::{Intersectable, Object};
 use crate::ray::Ray;
@@ -40,6 +40,25 @@ impl World {
             xs.extend(group.intersect(ray));
         }
         Intersections::new(xs)
+    }
+
+    /// Todos os acertos do raio, em ordem, apontando para os objetos. E o caminho do render;
+    /// `intersect_world` da a mesma lista com copias e serve de gabarito, menos com mais de 20 acertos e empate:
+    /// ali a ordem dele nao e garantida.
+    /// Passo 3 (D-27): ordena uma vez, no fim, e com `sort_by`, que e estavel: no empate ganha o primeiro do
+    /// mundo, objetos antes de grupos. Com `sort_unstable_by`, o empate mudaria de dono em listas longas.
+    fn trace(&self, ray: Ray) -> Vec<Hit<'_>> {
+        let mut hits = vec![];
+        let cached = self.inverses.len() == self.objects.len();
+        for (i, object) in self.objects.iter().enumerate() {
+            let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+            object.each_t(ray.set_transform(inverse), &mut |t| hits.push(Hit { t, object }));
+        }
+        for group in self.groups.iter() {
+            group.collect(ray, &mut hits);
+        }
+        hits.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+        hits
     }
 
     pub fn shade_hit(&self, comps: Computations, remaining: u8) -> Color {
@@ -99,9 +118,7 @@ impl World {
         let direction = shadow_vector.normalize();
 
         let shadow_ray  = Ray::new(point, direction);
-        let intersections = self.intersect_world(shadow_ray);
-
-        if let Some(hit) = intersections.hit() {
+        if let Some(hit) = self.trace(shadow_ray).iter().find(|hit| hit.t > 0.) {
             if hit.t < distance {
                 return true;
             }
@@ -111,10 +128,9 @@ impl World {
 
     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {
         crate::count!();
-        let xs = self.intersect_world(ray);
-        if xs.hit() != None {
-            let hit = xs.hit().unwrap();
-            let comps = hit.prepare_computations(ray, &xs);
+        let hits = self.trace(ray);
+        if let Some(hit) = hits.iter().find(|hit| hit.t > 0.) {
+            let comps = hit.prepare_computations(ray, &hits);
             self.shade_hit(comps, remaining)
         } else {
             Color::black()

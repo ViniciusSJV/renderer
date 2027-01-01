@@ -4,7 +4,7 @@ use std::ops::Index;
 use crate::matrix::Matrix;
 use crate::object::{Intersectable, Object};
 use crate::bounds::Bounds;
-use crate::intersection::Intersections;
+use crate::intersection::{Hit, Intersections};
 use crate::ray::Ray;
 
 #[derive(Debug, PartialEq, Clone)]
@@ -81,6 +81,23 @@ impl Groups {
 
     pub fn bounds(&self) -> Bounds {
         self.local_bounds.transformed(self.transform)
+    }
+
+    /// Junta os acertos do grupo sem ordenar: o mundo ordena uma vez so.
+    /// Passo 3 (D-27): filhos antes dos subgrupos, a ordem de `intersect`, porque no empate ganha o primeiro.
+    /// Passo 3 (D-30): o contador e novo; grupo e a soma dos contadores de `intersect` e daqui.
+    pub fn collect<'a>(&'a self, ray: Ray, hits: &mut Vec<Hit<'a>>) {
+        crate::count!();
+        let local_ray = ray.to_local(self.transform);
+        if !self.local_bounds.intersects(local_ray) {
+            return;
+        }
+        for child in &self.children {
+            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child }));
+        }
+        for subgroup in &self.subgroups {
+            subgroup.collect(local_ray, hits);
+        }
     }
 
     pub fn intersect(&self, ray: Ray) -> Intersections {

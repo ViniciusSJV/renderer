@@ -1,0 +1,23 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P5b, sobre a P5a (66bb227). Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que nesta parada roda sem previsao.",
+    "testes": { "antes": 245, "depois": 245, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 25856, "grupos (intersect + collect)": 280884, "caixas": 280884, "objetos_em_grupo (intersect + intersect_t)": 160085, "triangulos": 160085, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_contra_P4": { "cena_video 1920x1080": "-39%, piso -34%", "librarian_measure 3840x2160": "-53%, piso -48%" },
+    "rodizio": "4 versoes em 8 rodadas: cada uma fica 2 vezes em cada posicao. A spec pede 5; com 5 as posicoes nao fecham. Uma medida jogada fora antes de cada cena"
+  },
+  "comparacao_em_mundos_sorteados": {
+    "novo contra antigo": "0 diferencas em t, ordem, objeto, n1, n2, sombra e cor, bit a bit; quebra por NaN nos mesmos raios",
+    "fora da garantia": "mais de 20 acertos com empate: a ordem antiga nao era garantida. Ali o esperado e a ordenacao estavel da lista na ordem do mundo"
+  },
+  "erros_plantados_no_caminho_novo": {
+    "R3 transform do subgrupo ignorado": "caso 20 pega",
+    "R5 grupos antes dos objetos": "caso 14 pega",
+    "R6 ordenar antes de juntar os grupos": "casos 13 e 14 pegam",
+    "R7 n1 e n2 comparando so o t": "nenhum teste; so a comparacao, olhando todo acerto",
+    "R8 subgrupos antes dos filhos": "nenhum teste; so a comparacao",
+    "R9 filhos ignorados se ha subgrupos": "nenhum teste; so a comparacao",
+    "R15 acertos negativos jogados fora": "caso 16 pega"
+  }
+}

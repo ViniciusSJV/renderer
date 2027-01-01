@@ -48,6 +48,7 @@
 | D-42 | NaN ou infinito no raio pode deixar de quebrar desde a P3: limite aceito, sem mudar código | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-42) |
 | D-43 | Três testes a mais antes da P5a: subgrupo, última linha da matriz e conta exatamente 0; 241 testes, e 243 da P6 em diante | 2027-01-01 | vale; a contagem mudou com a D-44 | [step-03](decisions/step-03.md#d-43) |
 | D-44 | Na P5a, cada forma reserva na lista só os lugares que usa, numa tentativa só; os testes do `each_t` entram na P5a | 2027-01-01 | vale; os 5% que sobraram, na D-45 | [step-03](decisions/step-03.md#d-44) |
-| D-45 | A P5a pode piorar cerca de 5% na `librarian_measure`, só nesta parada; se a P5b não ganhar 48% contra a P4, parar, e a P5a volta para decisão junto | 2027-01-01 | vale; exceção à D-35 | [step-03](decisions/step-03.md#d-45) |
+| D-45 | A P5a pode piorar cerca de 5% na `librarian_measure`, só nesta parada; se a P5b não ganhar 48% contra a P4, parar, e a P5a volta para decisão junto | 2027-01-01 | vale; exceção à D-35; a P5b deu 49,3% | [step-03](decisions/step-03.md#d-45) |
+| D-46 | Os testes que faltam, A1 a A4, R7, R8 e R9, num commit só deles, antes da P6, em sessão nova | 2027-01-01 | vale; muda a contagem da D-44 | [step-03](decisions/step-03.md#d-46) |
 
 O próximo número livre está em [inbox.md](inbox.md).

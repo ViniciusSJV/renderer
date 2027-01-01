@@ -14,8 +14,8 @@ use crate::tuple::Tuple;
 pub trait Intersectable {
     fn local_intersect(&self, local_ray: Ray) -> Intersections;
     /// Entrega cada `t` em que o raio toca a forma, sem criar lista nem copiar o objeto.
-    /// Passo 3 (D-35): a ordem e a da conta, sem ordenar; quem chama ordena.
-    /// O render so passa por aqui dentro de local_intersect.
+    /// Passo 3 (D-35): a ordem e a da conta, sem ordenar; quem chama ordena. Os `t` negativos tambem saem:
+    /// o vidro precisa deles para saber de qual material o raio vem.
     fn each_t<F: FnMut(f64)>(&self, local_ray: Ray, emit: &mut F);
     fn local_normal_at(&self, world_point: Tuple) -> Tuple;
     fn material(&self) -> Material;
@@ -34,6 +34,13 @@ pub trait Intersectable {
         crate::count!();
         let local_ray = original_ray.to_local(self.transform());
         self.local_intersect(local_ray)
+    }
+
+    /// O mesmo que `intersect`, entregando so cada `t`, sem lista. Passo 3 (D-30): o contador e novo;
+    /// objeto em grupo e a soma dos contadores de `intersect` e daqui.
+    fn intersect_t<F: FnMut(f64)>(&self, original_ray: Ray, emit: &mut F) {
+        crate::count!();
+        self.each_t(original_ray.to_local(self.transform()), emit)
     }
 
     fn normal_at(&self, point: Tuple) -> Tuple {

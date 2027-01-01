@@ -28,6 +28,7 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-43:** três testes a mais, antes da P5a.
 - **D-44:** cada forma reserva na lista só os lugares que usa; quatro testes de `each_t` e do objeto do acerto, na P5a.
 - **D-45:** a P5a pode piorar cerca de 5% na `librarian_measure`; a P5b responde pelas duas.
+- **D-46:** os testes que faltam, A1 a A4, R7, R8 e R9, num commit só deles, antes da P6.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -138,9 +139,11 @@ A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ga
 - Conta o `render_ms` que o programa imprime; o tempo total vai ao lado. O PNG de cada rodada tem de ser igual ao da parada anterior.
 - **Com gravação de vídeo:** o agente escreve "PAUSE A GRAVAÇÃO" e espera "pausada"; ao fim, "PODE GRAVAR".
 - O roteiro é descartável e fica fora do repositório.
-- **Antes da P7, mudar o rodízio** (a pessoa, 2027-01-01). Na `librarian_measure`, o controle saiu mais lento que o original nos cinco blocos de 2027-01-01, de 2,2% a 3,9%, com o mesmo código.
+- **Da P6 em diante, o rodízio é o de "Como evitar", abaixo** (a pessoa, 2027-01-01; era "antes da P7"). Na `librarian_measure`, o controle saiu mais lento que o original nos cinco blocos de 2027-01-01, de 2,2% a 3,9%, com o mesmo código.
   - **A posição pode explicar, mas não está provado** [leitura do roteiro da P5a]: a ordem só alterna entre P4, controle, nova e o inverso. O controle roda **sempre no meio**; a P4, sempre numa ponta. Em 2 das 4 passagens de uma rodada para a outra, a P4 roda logo depois dela mesma; o controle, nunca. E, com 5 rodadas, a P4 abre 3 e fecha 2. Inverter a ordem só compensa o que cresce aos poucos, como o calor; não compensa estar no meio ou na ponta. O roteiro do bloco da P3 e P4 não foi guardado: dele só se sabe que também invertia.
   - **Como evitar:** com três versões, usar as 6 ordens possíveis, uma por rodada, em 6 rodadas: cada versão fica 2 vezes em cada posição. Sortear a sequência das ordens, sem a mesma versão duas vezes seguidas na troca de rodada. Antes de cada cena, uma medida jogada fora. Anotar a posição ao lado de cada tempo.
+  - **O que falhou na P5b:** com 4 versões em 8 rodadas, a mesma versão rodou duas vezes seguidas em duas trocas de rodada, e o roteiro só avisou. O controle e a parada anterior são o mesmo programa, mas contam como versões diferentes. **O roteiro confere as trocas antes de medir e para se houver repetição.**
+  - **Ordens que servem,** com A, a parada anterior; B, o controle; C, a nova: `ABC BCA CAB ACB CBA BAC`. Com uma quarta, D, em 8 rodadas: `ABDC BCAD CDBA DACB`, duas vezes nessa sequência.
   - **Como saber se resolveu:** o controle deve sair ora mais lento, ora mais rápido. Se continuar sempre para o mesmo lado, a causa é outra: parar e mostrar antes de concluir sobre um ganho pequeno.
 
 ## Contadores (D-30)
@@ -201,7 +204,7 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 25 | Cilindro: raio na quina da tampa que erra a lateral | nenhum acerto | P5a (D-44) |
 | 26 | O objeto do acerto | é o da forma, com material, transform, limites e normais suaves | P5a (D-44) |
 
-**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); da P6 em diante, 247.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); da P6 em diante, 247. **Os testes da D-46 somam às duas últimas;** o número sai na sessão deles.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -264,6 +267,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-43 | "Casos perigosos e testes" | casos 20 a 22 |
 | D-44 | P5a; "Casos perigosos e testes" | casos 23 a 26 |
 | D-45 | "Previsão do ganho"; "Critério de pronto" | rodízio da P5b contra a P4 |
+| D-46 | "Casos perigosos e testes"; "Commits" | os testes de A1 a A4, R7, R8 e R9 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -317,13 +321,14 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | depois da P4 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes de subgrupo, ultima linha da matriz e luz na altura exata (D-43)` |
 | P5a | as seis formas, `object.rs`, `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
 | P5b | `object.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `docs/` | `Passo 3, P5b: uma lista de acertos por raio, sem copiar o objeto` |
+| depois da P5b | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | a proposta sai na sessão dos testes (D-46) |
 | P6 | `bounds.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `tests/shadow_nan.rs`, `docs/` | `Passo 3, P6: a sombra para no primeiro acerto valido (D-34)` |
 | P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
 | P8 | `Cargo.toml`, `docs/` | `Passo 3, P8: compilacao com LTO e uma unidade so (D-28)` |
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 247 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 247 passam, mais os testes da D-46. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%, com a exceção da D-45.

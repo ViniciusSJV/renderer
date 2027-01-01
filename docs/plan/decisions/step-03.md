@@ -151,3 +151,11 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Condição (da pessoa):** se a P5b não ganhar pelo menos 48% contra a P4 na `librarian_measure`, parar; a P5a volta para decisão junto com ela.
 - **Recusadas:** juntar a P5a e a P5b num commit; investigar os 5% que sobram.
 - **Onde entra:** spec do passo 3: "Previsão do ganho", "Como medir o tempo", "Critério de pronto"; `handoff.md`.
+
+## D-46
+**Os testes que faltam, A1 a A4, R7, R8 e R9, entram num commit só deles, antes da P6, em sessão nova (a pessoa, 2027-01-01; achado do revisor da P5b, recomendação do agente).**
+- **O que são:** A1 a A4, na seção 7 do [relatório da P5b](../../reports/step-03/stop-5.md); R7, R8 e R9, na seção 9 do [relatório da P1](../../reports/step-03/stop-1.md).
+- **Por quê (do agente):** o código não tem nenhum desses erros, mas só o comparador da P5b os pega, e ele não roda no CI. A P6 mexe nos mesmos grupos.
+- **Contagem:** muda a da D-44, 245 e 247. O número novo sai na sessão dos testes.
+- **Recusadas:** pôr os testes no commit da P5b; ficar sem eles e rodar o comparador em cada parada.
+- **Onde entra:** spec do passo 3: "Casos perigosos e testes", "Commits"; `status.md`; `handoff.md`.

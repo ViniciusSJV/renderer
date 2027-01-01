@@ -105,6 +105,44 @@ impl Intersection {
     }
 }
 
+/// Um acerto que aponta para o objeto.
+/// Passo 3 (D-27): `Intersection` copia o objeto inteiro, e isso custava a cada acerto de cada raio.
+#[derive(Clone, Copy)]
+pub struct Hit<'a> {
+    pub t: f64,
+    pub object: &'a Object,
+}
+
+impl<'a> Hit<'a> {
+    /// Passo 3 (D-27): `t` e objeto, como em `Intersection`. So o `t` confundiria dois vidros encostados.
+    fn same(&self, other: &Hit) -> bool {
+        self.t == other.t && self.object == other.object
+    }
+
+    /// O mesmo que `Intersection::prepare_computations`, sem copiar os objetos da lista.
+    /// Passo 3 (D-27): compara o valor do objeto, e nao o endereco, para responder igual ao caminho antigo.
+    pub fn prepare_computations(&self, ray: Ray, hits: &[Hit<'a>]) -> Computations {
+        let mut comps = Computations::from(Intersection::new(self.t, *self.object), ray);
+        let mut containers: Vec<&Object> = vec![];
+        let index = |inside: &[&Object]| inside.last().map_or(1.0, |object| object.material().reflactive_index);
+        for hit in hits {
+            let found = hit.same(self);
+            if found {
+                comps.n1 = index(&containers);
+            }
+            match containers.iter().position(|object| *object == hit.object) {
+                Some(i) => { containers.remove(i); }
+                None => containers.push(hit.object),
+            }
+            if found {
+                comps.n2 = index(&containers);
+                break;
+            }
+        }
+        comps
+    }
+}
+
 #[derive(Debug, PartialEq)]
 pub struct Intersections {
     pub data: Vec<Intersection>
