@@ -42,9 +42,10 @@
 | D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
 | D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale; a contagem mudou com a D-39 | [step-03](decisions/step-03.md#d-37) |
 | D-38 | O passo 6, a página web, sai do plano; a câmera que olha na direção do `up` fica como limite conhecido | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-38) |
-| D-39 | `Canvas::new` quebra com mensagem clara quando largura x altura estoura; largura e altura 0 no teste dos tamanhos; 238 testes, e 240 da P6 em diante | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-39) |
+| D-39 | `Canvas::new` quebra com mensagem clara quando largura x altura estoura; largura e altura 0 no teste dos tamanhos; 238 testes, e 240 da P6 em diante | 2026-12-31 | vale; a contagem mudou com a D-43 | [step-03](decisions/step-03.md#d-39) |
 | D-40 | Objeto muito pequeno e cor NaN ou infinita ficam como limite conhecido; a spec do passo 5 confere se o CSG gera pedaços pequenos | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-40) |
 | D-41 | P3 e P4 numa rodada só, P7 e P8 em outra; um commit por mudança, um "validado" por grupo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-41) |
 | D-42 | NaN ou infinito no raio pode deixar de quebrar desde a P3: limite aceito, sem mudar código | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-42) |
+| D-43 | Três testes a mais antes da P5a: subgrupo, última linha da matriz e conta exatamente 0; 241 testes, e 243 da P6 em diante | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-43) |
 
 O próximo número livre está em [inbox.md](inbox.md).

@@ -308,6 +308,52 @@ fn from_inside_the_glass_a_slanted_ray_is_fully_reflected() {
     assert_equivalent!(look(0.8), Color::black());
 }
 
+// Passo 3 (D-43): quem ignora o transform de um subgrupo passava por todos os testes e pela regua.
+#[test]
+fn a_subgroup_keeps_its_own_transform_inside_the_group() {
+    let mut subgroup = Groups::from(vec![painted(Sphere::default().into(), red())]);
+    subgroup.transform = shift(5., 0., 0.);
+    let mut group = Groups::from_subgroups(vec![subgroup]);
+    group.transform = shift(0., 3., 0.);
+    let ray = Ray::new(Tuple::point(5., 3., -5.), Tuple::vector(0., 0., 1.));
+    assert_eq!(group.intersect(ray).data.iter().map(|x| x.t).collect::<Vec<_>>(), vec![4., 6.]);
+    // Pelo mundo tambem: a cor e a sombra podem ter caminho proprio.
+    let world = world_of(vec![], vec![group]);
+    assert_equivalent!(world.color_at(ray, 1), red());
+    assert!(world.is_shadowed(ray.origin, Light::point_light(Tuple::point(5., 3., 9.), Color::white())));
+}
+
+// Passo 3 (D-43): a ultima linha da matriz so mexe no `w`, e a conta da esfera usa o `w`.
+#[test]
+fn the_last_row_also_decides_if_it_is_the_identity() {
+    let mut almost = Matrix::identity();
+    almost.data[3][0] = 0.25;
+    let ray = Ray::new(Tuple::point(0.5, 0., -5.), Tuple::vector(0., 0., 1.));
+    let hits = moved(Sphere::default().into(), almost).intersect(ray).data;
+    // A inversa tira 0,25 * 0,5 do `w` da origem.
+    let half = (1. - 0.5f64.powi(2) - 0.125f64.powi(2)).sqrt();
+    assert_equivalent!(hits[0].t, 5. - half);
+    assert_equivalent!(hits[1].t, 5. + half);
+}
+
+// Passo 3 (D-43): com a conta exatamente 0, a luz nao esta atras: nao ha difusa, mas ainda ha brilho.
+#[test]
+fn a_light_exactly_level_with_the_surface_still_shines() {
+    let mut material = Material::phong();
+    material.shininess = 1.;
+    let mut floor = Object::from(Plane::default());
+    floor.set_material(material);
+    let ray = Ray::new(Tuple::point(-1., 1., 0.), Tuple::vector(1., -1., 0.).normalize());
+    let xs = floor.intersect(ray);
+    let comps = xs.hit().unwrap().prepare_computations(ray, &xs);
+    let light = Light::point_light(Tuple::point(4., comps.over_point.y, 0.), Color::white());
+    assert_eq!((light.position - comps.over_point).normalize().dot(comps.normal_v), 0., "a conta precisa dar exatamente 0");
+    let mut world = world_of(vec![floor], vec![]);
+    world.lights = vec![light];
+    // Ambiente 0,1 mais brilho 0,9 vezes o cosseno de 45 graus.
+    assert_equivalent!(world.color_at(ray, 1).red, 0.1 + 0.9 * std::f64::consts::FRAC_1_SQRT_2);
+}
+
 // Passo 3 (D-37): o limite da P4 e zero. A luz quase rente ainda ilumina: 0,5 de altura em 1000 de distancia.
 #[test]
 fn a_grazing_light_still_lights_the_surface() {

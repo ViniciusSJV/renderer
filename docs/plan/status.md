@@ -1,9 +1,9 @@
 # Estado em uma página
 
-**Atualizado em:** 2026-12-31. Limite: 150 linhas. O histórico fica nos relatórios.
+**Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, P3 com P4: não inverter a identidade, e não lançar raio de sombra com a luz atrás, numa rodada só (D-41), em sessão nova. **Não começa sem a pessoa autorizar.**
+1. Passo 3, P5a: as formas entregam cada `t`, sem mudar o resultado (D-35), em sessão nova. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -14,6 +14,9 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | [Spec](spec-03-speed.md) | validada em 2026-12-31, com a P5 dividida (D-35) e a ressalva da sombra (D-36); commit `387e27a` | [spec](../reports/documentation-03/stop-2.md) |
 | P1, testes | validada em 2026-12-31, com 9 conferências a mais (D-37): 237 testes | [P1](../reports/step-03/stop-1.md) |
 | P2, pintar sem trava | validada em 2026-12-31; 238 testes (D-39); `librarian_measure` -46,0%, `cena_video` +1,1%, 12 `identica` | [P2](../reports/step-03/stop-2.md) |
+| P3, não inverter a identidade | validada em 2027-01-01; commit `93ac518`; `cena_video` -73,3%, 12 `identica` | [P3 e P4](../reports/step-03/stop-3.md) |
+| P4, sem raio de sombra com a luz atrás | validada em 2027-01-01; commit `19171f3`; `cena_video` -15,8% contra a P3, 12 `identica` | o mesmo |
+| Três testes a mais (D-43) | 2027-01-01; 241 testes; nenhuma linha de `src/` | o mesmo, seção 15 |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -51,7 +54,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Erro | Onde | Passo |
 |---|---|---|
-| R3 da P1: transform de um subgrupo ignorado | `src/groups.rs:98` | 5 |
+| R3 da P1: transform de um subgrupo ignorado. **Desde a D-43, um teste pega** | `src/groups.rs:98` | 5 |
 | R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto | `src/intersection.rs:80`, `:95` | 5 |
 | R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro | `src/groups.rs:94-99` | 5 |
 | R9 da P1: filhos ignorados num grupo que também tem subgrupos | `src/groups.rs:94` | 5 |

@@ -125,3 +125,12 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Condições (da pessoa):** a spec traz os dois casos, a luz no infinito e o cubo ampliado sem luz, e diz quem avisa e quem não avisa. Barrar luz ou câmera inválida na entrada, uma vez por cena, fica anotado, sem código. O NaN contado como "atrás" vira atenção do revisor na P6.
 - **Recusada:** passar direto só quando o raio tem números válidos; é uma conta a mais por raio.
 - **Onde entra:** spec do passo 3: "O que não muda", "Limites que ficam" e "Paradas"; `status.md`, "Para acompanhar".
+
+## D-43
+**Três testes a mais, num commit próprio, antes da P5a (a pessoa, 2027-01-01; achado do revisor, recomendação do agente).**
+- **Os três:** transform de um subgrupo; última linha da matriz; conta exatamente 0 na P4.
+- **Por quê (do agente):** passavam pelos 238 testes e pela régua, e a P5b e a P6 mexem de novo nos grupos.
+- **Condições (da pessoa):** cada teste falha com o erro dele plantado, e pelo motivo certo; nenhuma linha de `src/` muda.
+- **Contagem:** 241 testes até a P5b e 243 da P6 em diante; muda a da D-39.
+- **Recusada:** deixar só como atenção do revisor.
+- **Onde entra:** spec do passo 3: casos 20 a 22, "Critério de pronto"; `tests/speed_guard.rs`; `CLAUDE.md`, linha dos testes.

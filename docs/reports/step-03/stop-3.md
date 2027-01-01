@@ -226,3 +226,17 @@ Conferido a pedido da pessoa, na P2 e na P4, com um raio e com um render de 40x3
 | espelho e vidro | preto | quebra | preto | quebra |
 
 **O preto é a cor certa:** sem luz, toda cor é zero, até o ambiente (`src/world.rs:47-55`). Nenhum programa avisa. A lista de quem avisa está na spec, em "Limites que ficam", lida no código. [leitura]
+
+## 15. Os três testes da D-43
+`tests/speed_guard.rs`; nenhuma linha de `src/` muda. Cada erro foi plantado sozinho, em cópia. [verificado]
+
+| Teste | Erro plantado | Falham, de 241 | Mensagem |
+|---|---|---:|---|
+| `a_subgroup_keeps_its_own_transform_inside_the_group` | transform do subgrupo ignorado | 1, ele | `left: [] right: [4.0, 6.0]` |
+| `the_last_row_also_decides_if_it_is_the_identity` | última linha não conferida | 1, ele | `4.13397... is not equivalent to 4.14304...`: é o `t` da esfera sem transform |
+| `a_light_exactly_level_with_the_surface_still_shines` | `<=` no lugar de `<` | 1, ele | `0.1 is not equivalent to 0.7363...`: sobrou só o ambiente |
+| nenhum | NaN contado como "atrás" | 0 | continua sem teste; atenção do revisor na P6 |
+
+- **Testes:** 241 passam, 0 falham. **Portão,** sem previsão: saída 0, APROVADO, 12 `identica`, medida nova, fontes `09ab274fe7b8...`, as mesmas da P4.
+- **Um tropeço meu:** na primeira rodada, a cópia sem erro falhou em 2 testes. O cargo tinha reaproveitado o programa de um erro plantado antes, porque a cópia dos arquivos manteve a data antiga. Com cópias limpas, 241 passam. Os números acima são os da rodada limpa.
+- **Não houve revisor separado** para estes testes.

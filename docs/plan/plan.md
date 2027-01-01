@@ -14,7 +14,7 @@ Nenhum passo começa sem spec validada e autorização.
 |---|---|---|---|---|
 | 1. [CI, referências e portão](spec-01-gate.md) | Guardar as imagens como são hoje, com o erro da câmera anotado, e avisar quando uma mudar | D-1, D-6 a D-8, D-12 a D-18 | nada | completo: cria a linha de base |
 | 2. [Câmera](spec-02-camera.md) | Corrigir a matriz da câmera (R1) e o zoom que abre quando ela inclina, com as mudanças de imagem previstas | D-1, D-19 a D-26 | 1 | completo: muda imagens |
-| 3. [Performance](spec-03-speed.md) | Renderizar mais rápido, com a imagem idêntica | D-2, D-4, D-23, D-27 a D-37, D-39, D-41, D-42 | 1, 2; a medida nova da D-23 foi feita em `e2309d3` | completo: toca o caminho de toda imagem |
+| 3. [Performance](spec-03-speed.md) | Renderizar mais rápido, com a imagem idêntica | D-2, D-4, D-23, D-27 a D-37, D-39, D-41 a D-43 | 1, 2; a medida nova da D-23 foi feita em `e2309d3` | completo: toca o caminho de toda imagem |
 | 4. Sombra do vidro | O vidro deixa de fazer sombra de objeto opaco; inclui R2 | D-3 | 1, 2 | completo: muda imagens |
 | 5. Capítulo 16, CSG | Unir, cruzar e subtrair formas; inclui R5 e R6. **Nenhuma cena nova da régua pode olhar na direção do `up`** (D-26) | D-3, D-26 | 1; R2 (passo 4) pesa nos sólidos de vidro | completo: muda o tipo `Object` |
 
