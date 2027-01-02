@@ -1,0 +1,20 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P7, sobre a6856c0. Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "antes": 261, "depois": 261, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 25276, "grupos (intersect + collect + any)": 236693, "caixas": 236693, "objetos_em_grupo (intersect + intersect_t)": 127230, "triangulos": 127230, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_contra_P6": { "librarian_measure 3840x2160": "-24%, piso -20%", "cena_video 1920x1080": "-6%, sem piso; dizer se passa da variacao do controle" },
+    "rodizio": "ABDC BCAD CDBA DACB, duas vezes; A = P6, B = P6 de novo, C = P7, D = P8; uma medida jogada fora antes de cada cena"
+  },
+  "inversa_nova_contra_a_antiga": {
+    "resultado finito ou infinito": "0 bits diferentes",
+    "NaN": "NaN nos mesmos lugares; o sinal e os bits de dentro do NaN podem mudar, porque o Rust nao os garante",
+    "quebra": "nos mesmos casos, com a mensagem Its is not invertible; determinante NaN ou infinito nao quebra, como hoje"
+  },
+  "erros_plantados": {
+    "multiplicar por 1/determinant": "testes (casos 4 e 18), comparacao e portao (cap12)",
+    "outra ordem da soma, no determinante ou no cofator": "testes (casos 4 e 18) e comparacao; o portao, talvez, pelo cap12",
+    "limite perto de zero trocado": "so a comparacao; nenhum teste olha um determinante quase zero, e nenhuma cena chega la"
+  }
+}

@@ -199,14 +199,29 @@ impl Matrix<4> {
 
     pub fn inverse(&self) -> Self {
         crate::count!();
-        if !self.is_invertible() {
+        // Passo 3 (D-27): as mesmas contas de cofactor() e determinant(), na mesma ordem, com cada cofator
+        // feito uma vez so. Outra ordem muda os ultimos bits; multiplicar por 1/determinant muda 8635 pixels do cap12 (D-4).
+        const OTHERS: [[usize; 3]; 4] = [[1, 2, 3], [0, 2, 3], [0, 1, 3], [0, 1, 2]];
+        let m = &self.data;
+        let mut cofactors = [[0.0; 4]; 4];
+        for row in 0..4 {
+            let [a, b, c] = OTHERS[row];
+            for colunm in 0..4 {
+                let [i, j, k] = OTHERS[colunm];
+                let minor = m[a][i] * (m[b][j] * m[c][k] - m[b][k] * m[c][j])
+                    + m[a][j] * -(m[b][i] * m[c][k] - m[b][k] * m[c][i])
+                    + m[a][k] * (m[b][i] * m[c][j] - m[b][j] * m[c][i]);
+                cofactors[row][colunm] = if (row + colunm) % 2 == 0 { minor } else { -minor };
+            }
+        }
+        let determinant = m[0][0] * cofactors[0][0] + m[0][1] * cofactors[0][1] + m[0][2] * cofactors[0][2] + m[0][3] * cofactors[0][3];
+        if determinant.equivalent(0.0) {
             panic!("Its is not invertible")
         }
         let mut mat4_reverse: Matrix<4> = Matrix::from([[0.0; 4];4]);
-        let determinant: f64 = self.determinant();
         for row  in 0..4 {
             for colunm in 0..4 {
-                mat4_reverse.data[colunm][row] = self.cofactor(row, colunm) / determinant;
+                mat4_reverse.data[colunm][row] = cofactors[row][colunm] / determinant;
             }
         }
         mat4_reverse
