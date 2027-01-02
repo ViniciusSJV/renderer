@@ -37,9 +37,9 @@
 | D-31 | Transform mudado depois de `World::new` e `t` NaN continuam "para acompanhar" | 2026-12-31 | vale; a exceção sobre a sombra foi relaxada pela D-34 | [step-03](decisions/step-03.md#d-31) |
 | D-32 | O `t` NaN seria conferido na montagem do mundo | 2026-12-31 | substituída pela D-34 | [step-03](decisions/step-03.md#d-32) |
 | D-33 | As inversas que sobram ficam de fora | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-33) |
-| D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-34) |
+| D-34 | A sombra para no primeiro acerto válido e só reage ao `t` NaN que aparecer antes dele | 2026-12-31 | vale; restrita a objeto opaco pela D-59 | [step-03](decisions/step-03.md#d-34) |
 | D-35 | A P5 do passo 3 em duas paradas: P5a, as formas, sem piorar mais de 3%; P5b, a lista única, com o ganho mínimo da P5 | 2026-12-31 | vale; exceção para a P5a na D-45 | [step-03](decisions/step-03.md#d-35) |
-| D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-36) |
+| D-36 | A sombra que para no primeiro acerto supõe objeto opaco; se o vidro deixar passar luz, o passo 4 muda a regra e mede o tempo de novo | 2026-12-31 | vale; a regra nova é a D-55 | [step-03](decisions/step-03.md#d-36) |
 | D-37 | A P1 do passo 3 ganha 9 conferências, com 237 testes e 239 da P6 em diante; a inversa é comparada com uma cópia congelada da conta; o que ninguém pega vira atenção do revisor | 2026-12-31 | vale; a contagem mudou com a D-39 | [step-03](decisions/step-03.md#d-37) |
 | D-38 | O passo 6, a página web, sai do plano; a câmera que olha na direção do `up` fica como limite conhecido | 2026-12-31 | vale | [step-03](decisions/step-03.md#d-38) |
 | D-39 | `Canvas::new` quebra com mensagem clara quando largura x altura estoura; largura e altura 0 no teste dos tamanhos; 238 testes, e 240 da P6 em diante | 2026-12-31 | vale; a contagem mudou com a D-43 | [step-03](decisions/step-03.md#d-39) |
@@ -51,12 +51,25 @@
 | D-45 | A P5a pode piorar cerca de 5% na `librarian_measure`, só nesta parada; se a P5b não ganhar 48% contra a P4, parar, e a P5a volta para decisão junto | 2027-01-01 | vale; exceção à D-35; a P5b deu 49,3% | [step-03](decisions/step-03.md#d-45) |
 | D-46 | Os testes que faltam, A1 a A4, R7, R8 e R9, num commit só deles, antes da P6, em sessão nova | 2027-01-01 | vale; muda a contagem da D-44 | [step-03](decisions/step-03.md#d-46) |
 | D-47 | Malha mudada depois de montada pode perder a sombra ou calar um NaN: limite aceito; fechar os campos de `Groups` é pergunta obrigatória do passo 5 | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-47) |
-| D-48 | Transform sem inversa não quebra mais no raio de sombra se outro objeto já tapa a luz: terceira exceção | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-48) |
+| D-48 | Transform sem inversa não quebra mais no raio de sombra se outro objeto já tapa a luz: terceira exceção | 2027-01-01 | vale; restrita a objeto opaco pela D-59 | [step-03](decisions/step-03.md#d-48) |
 | D-49 | Os testes que faltam na sombra, oito erros, num commit só deles, antes da P7 | 2027-01-01 | vale; muda a contagem da D-46 | [step-03](decisions/step-03.md#d-49) |
 | D-50 | O teste do limite de 10 compara a malha com o triângulo solto; guarda a resposta de hoje, não a da geometria | 2027-01-01 | vale; exceção à D-49; as duas variantes passam ao passo 4, pela D-54 | [step-03](decisions/step-03.md#d-50) |
 | D-51 | O limite perto de zero da inversa ganha teste, num commit só dele, antes da P9 | 2027-01-02 | vale; muda a contagem da D-49 | [step-03](decisions/step-03.md#d-51) |
 | D-52 | O portão mais lento por causa da P8 é aceito | 2027-01-02 | vale | [step-03](decisions/step-03.md#d-52) |
 | D-53 | O sinal de um NaN pode mudar na inversa, desde a P7: limite aceito | 2027-01-02 | vale; quarta exceção | [step-03](decisions/step-03.md#d-53) |
-| D-54 | Os onze erros que ainda passam pelos testes vão para "Para acompanhar": os da sombra no passo 4, os outros no passo 5 | 2027-01-02 | vale; muda o passo das duas variantes da D-50 | [step-03](decisions/step-03.md#d-54) |
+| D-54 | Os onze erros que ainda passam pelos testes vão para "Para acompanhar": os da sombra no passo 4, os outros no passo 5 | 2027-01-02 | vale; muda o passo das duas variantes da D-50; três dos oito da sombra ganham teste pela D-61 | [step-03](decisions/step-03.md#d-54) |
+| D-55 | A sombra do vidro leva transparência, cor e borda (opção 5) | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-55) |
+| D-56 | A parede de dentro do vidro fica como hoje, também com a lâmpada dentro | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-56) |
+| D-57 | Na malha, entrar ou sair é pelo lado da face, e não por contagem | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-57) |
+| D-58 | Nos dois testes do livro muda só o vermelho, com a conta feita à parte | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-58) |
+| D-59 | `t` NaN depois de um vidro quebra | 2027-01-02 | vale; restringe a D-34 e a D-48 | [step-04](decisions/step-04.md#d-59) |
+| D-60 | A R2 entra antes da R3; as referências são trocadas uma vez só, depois das duas | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-60) |
+| D-61 | Nove erros da sombra ganham teste; cinco da D-54 ficam como limite escrito | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-61) |
+| D-62 | Malha de vidro com faces ao contrário avisa ao carregar; malha espelhada é corrigida | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-62) |
+| D-63 | Vidro com número inválido quebra com mensagem, visto ou na sombra | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-63) |
+| D-64 | O `count!()` de `is_shadowed` muda para a função que o render chama | 2027-01-02 | vale; segue a D-30 | [step-04](decisions/step-04.md#d-64) |
+| D-65 | O caminho antigo recusa malha de vidro com mensagem | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-65) |
+| D-66 | Param o passo 4: mais de 5% de piora na `cena_video` ou de 10% na `librarian_measure` | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-66) |
+| D-67 | O Linux é conferido num ramo temporário do GitHub, antes de aprovar as imagens do passo 4 | 2027-01-02 | vale | [step-04](decisions/step-04.md#d-67) |
 
 O próximo número livre está em [inbox.md](inbox.md).

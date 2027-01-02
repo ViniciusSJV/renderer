@@ -1,0 +1,311 @@
+diff -ru orig/src/groups.rs proto/src/groups.rs
+--- orig/src/groups.rs	2027-01-02 01:19:13.000000000 -0300
++++ proto/src/groups.rs	2027-01-02 01:49:30.832148500 -0300
+@@ -98,8 +98,8 @@
+     /// O `w` tambem: infinito nele vira NaN na conta.
+     fn only_valid_triangles(&self) -> bool {
+         self.children.iter().all(|child| match child {
+-            Object::Triangle(t) => t.transform.is_identity()
+-                && [t.p1, t.p2, t.p3].iter().all(|p| [p.x, p.y, p.z, p.w].iter().all(|v| v.abs() <= TRUSTED_SIZE))
++            Object::Triangle(t) => (t.transform.is_identity() || crate::proto::plant(8) && t.transform.determinant() != 0.)
++                && [t.p1, t.p2, t.p3].iter().all(|p| [p.x, p.y, p.z, p.w].iter().all(|v| v.abs() <= if crate::proto::plant(6) { 100. } else if crate::proto::plant(7) { 1000. } else { TRUSTED_SIZE }))
+                 && t.e1 == t.p2 - t.p1 && t.e2 == t.p3 - t.p1,
+             _ => false,
+         }) && self.subgroups.iter().all(|subgroup| subgroup.transform.is_identity() && subgroup.trusted_box())
+@@ -124,7 +124,8 @@
+             return;
+         }
+         for child in &self.children {
+-            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child }));
++            let entering = crate::proto::entering(child, local_ray);
++            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child, body: 0, entering }));
+         }
+         for subgroup in &self.subgroups {
+             subgroup.collect(local_ray, hits);
+@@ -135,23 +136,23 @@
+     /// Passo 3 (D-34): a caixa toda depois da luz ou atras do ponto e pulada, mas so com `trusted_box()`. A folga cobre
+     /// o arredondamento: sem ela, a luz ou o ponto na borda da caixa poderia perder a sombra.
+     /// Passo 3 (D-30): o contador e novo; grupo e a soma dos contadores de `intersect`, `collect` e daqui.
+-    pub fn any(&self, ray: Ray, limit: f64) -> bool {
++    pub fn filter(&self, ray: Ray, limit: f64, left: &mut crate::color::Color, opaque: bool) {
+         crate::count!();
+         let local_ray = ray.to_local(self.transform);
+-        let Some((enter, leave)) = self.local_bounds.range(local_ray) else { return false };
++        let Some((enter, leave)) = self.local_bounds.range(local_ray) else { return };
+         let slack = 1e-6 * (1. + limit);
+-        if (enter > limit + slack || leave < -slack) && self.trusted_box()
++        if (enter > limit + slack || leave < if crate::proto::plant(4) { 0. } else if crate::proto::plant(5) { -1e-12 } else { -slack }) && self.trusted_box()
+             && local_ray.direction.dot(local_ray.direction) <= TRUSTED_DIRECTION {
+-            return false;
++            return;
+         }
+         for child in &self.children {
+-            let mut found = false;
+-            child.intersect_t(local_ray, &mut |t| found |= Hit::blocks(t, limit, found));
+-            if found {
+-                return true;
+-            }
++            child.intersect_t(local_ray, &mut |t| crate::proto::filter(left, child, local_ray, t, limit, opaque));
++            if crate::proto::dark(left) { return; }
++        }
++        for subgroup in &self.subgroups {
++            subgroup.filter(local_ray, limit, left, opaque);
++            if crate::proto::dark(left) { return; }
+         }
+-        self.subgroups.iter().any(|subgroup| subgroup.any(local_ray, limit))
+     }
+ 
+     pub fn intersect(&self, ray: Ray) -> Intersections {
+diff -ru orig/src/intersection.rs proto/src/intersection.rs
+--- orig/src/intersection.rs	2027-01-02 01:19:13.000000000 -0300
++++ proto/src/intersection.rs	2027-01-02 01:49:30.833152000 -0300
+@@ -15,7 +15,8 @@
+     pub reflect_v: Tuple,
+     pub n1: f64,
+     pub n2: f64,
+-    pub inside: bool
++    pub inside: bool,
++    pub leaving: bool
+ }
+ 
+ impl Computations {
+@@ -41,7 +42,8 @@
+             reflect_v: ray.direction.reflect(normal_v),
+             n1: 0.,
+             n2: 0.,
+-            inside
++            inside,
++            leaving: false
+         }
+     }
+ 
+@@ -76,6 +78,9 @@
+     pub fn prepare_computations(self, ray: Ray, xs: &Intersections) -> Computations {
+         let mut comps = Computations::from(self, ray);
+         let mut containers: Vec<Object> = vec![];
++        if crate::proto::inner() == 2 {
++            comps.leaving = if let Object::Triangle(face) = self.object { ray.direction.dot(face.normal) <= 0. } else { comps.inside };
++        }
+         for intersect in xs.data.iter() {
+             if intersect == &self {
+                 if containers.is_empty() {
+@@ -85,8 +90,7 @@
+                 }
+             }
+ 
+-            if containers.contains(&intersect.object) {
+-                let index = containers.iter().position(|x| *x == intersect.object).unwrap();
++            if let Some(index) = containers.iter().position(|x| same_body(x, &intersect.object)) {
+                 containers.remove(index);
+             } else {
+                 containers.push(intersect.object);
+@@ -105,12 +109,21 @@
+     }
+ }
+ 
++fn same_body(a: &Object, b: &Object) -> bool {
++    match (a, b) {
++        (Object::Triangle(x), Object::Triangle(y)) if crate::proto::r2() > 0 => x.material == y.material,
++        _ => a == b,
++    }
++}
++
+ /// Um acerto que aponta para o objeto.
+ /// Passo 3 (D-27): `Intersection` copia o objeto inteiro, e isso custava a cada acerto de cada raio.
+ #[derive(Clone, Copy)]
+ pub struct Hit<'a> {
+     pub t: f64,
+     pub object: &'a Object,
++    pub body: usize,
++    pub entering: bool,
+ }
+ 
+ impl<'a> Hit<'a> {
+@@ -118,8 +131,8 @@
+     /// Passo 3 (D-34): NaN antes de um acerto valido quebra, e nunca vira "sem sombra" calado. Depois de um
+     /// acerto valido ele nao muda a resposta: o ponto ja esta na sombra.
+     pub fn blocks(t: f64, limit: f64, already: bool) -> bool {
+-        assert!(already || !t.is_nan(), "t NaN no raio de sombra");
+-        t > 0. && t < limit
++        assert!((already && !crate::proto::plant(2)) || !t.is_nan(), "t NaN no raio de sombra");
++        t > if crate::proto::plant(3) { 1e-7 } else { 0. } && t < limit
+     }
+ 
+     /// Passo 3 (D-27): `t` e objeto, como em `Intersection`. So o `t` confundiria dois vidros encostados.
+@@ -131,16 +144,55 @@
+     /// Passo 3 (D-27): compara o valor do objeto, e nao o endereco, para responder igual ao caminho antigo.
+     pub fn prepare_computations(&self, ray: Ray, hits: &[Hit<'a>]) -> Computations {
+         let mut comps = Computations::from(Intersection::new(self.t, *self.object), ray);
+-        let mut containers: Vec<&Object> = vec![];
+-        let index = |inside: &[&Object]| inside.last().map_or(1.0, |object| object.material().reflactive_index);
++        let mut containers: Vec<Hit<'a>> = vec![];
++        let index = |inside: &[Hit]| inside.last().map_or(1.0, |hit| hit.object.material().reflactive_index);
++        if crate::proto::inner() == 1 && self.object.material().transparency > 0. {
++            let same = |hit: &Hit| match (hit.object, self.object) {
++                (Object::Triangle(a), Object::Triangle(b)) => hit.body == self.body && a.material == b.material,
++                (a, b) => a == b,
++            };
++            comps.leaving = hits.iter().take_while(|hit| !hit.same(self)).filter(|hit| same(hit)).count() % 2 == 1;
++        }
++        if crate::proto::inner() == 2 {
++            comps.leaving = if let Object::Triangle(_) = self.object { !self.entering } else { comps.inside };
++        }
+         for hit in hits {
+-            let found = hit.same(self);
++            let found = hit.same(self) && (crate::proto::r2() != 4 || hit.body == self.body);
++            if crate::proto::r2() == 4 {
++                let at = containers.iter().rposition(|o| o.body == hit.body && same_body(o.object, hit.object));
++                let own = hit.object.material().reflactive_index;
++                let triangle = matches!(hit.object, Object::Triangle(_));
++                let enters = if triangle { hit.entering } else { at.is_none() };
++                if enters {
++                    if found { comps.n1 = index(&containers); comps.n2 = own; break; }
++                    containers.push(*hit);
++                } else {
++                    if found { comps.n1 = if triangle { own } else { index(&containers) }; }
++                    if let Some(i) = at { containers.remove(i); }
++                    if found { comps.n2 = index(&containers); break; }
++                }
++                continue;
++            }
++            if crate::proto::r2() == 2 { if let Object::Triangle(face) = hit.object {
++                // e2 x e1: com a face na ordem do OBJ, a normal guardada aponta para dentro.
++                let entering = ray.direction.dot(face.normal) > 0.;
++                let own = face.material.reflactive_index;
++                let at = containers.iter().position(|o| same_body(o.object, hit.object));
++                if entering {
++                    if found { comps.n1 = index(&containers); comps.n2 = own; break; }
++                    if at.is_none() { containers.push(*hit); }
++                } else {
++                    if let Some(i) = at { containers.remove(i); }
++                    if found { comps.n1 = own; comps.n2 = index(&containers); break; }
++                }
++                continue;
++            } }
+             if found {
+                 comps.n1 = index(&containers);
+             }
+-            match containers.iter().position(|object| *object == hit.object) {
++            match containers.iter().position(|o| (crate::proto::r2() != 3 || o.body == hit.body || o.object == hit.object) && same_body(o.object, hit.object)) {
+                 Some(i) => { containers.remove(i); }
+-                None => containers.push(hit.object),
++                None => containers.push(*hit),
+             }
+             if found {
+                 comps.n2 = index(&containers);
+diff -ru orig/src/lib.rs proto/src/lib.rs
+--- orig/src/lib.rs	2027-01-02 01:19:13.000000000 -0300
++++ proto/src/lib.rs	2027-01-02 01:31:27.651867100 -0300
+@@ -24,4 +24,5 @@
+ pub mod groups;
+ pub mod triangle;
+ pub mod obj;
+-pub mod count;
+\ No newline at end of file
++pub mod count;
++pub mod proto;
+diff -ru orig/src/materials.rs proto/src/materials.rs
+--- orig/src/materials.rs	2027-01-02 01:19:13.000000000 -0300
++++ proto/src/materials.rs	2027-01-02 01:31:27.653871200 -0300
+@@ -41,6 +41,10 @@
+     }
+ 
+     pub fn lighting(&self, object: Object, light: Light, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, in_shadow: bool) -> Color {
++        self.lighting_through(object, light, point, eye_vector, normal_vector, if in_shadow { Color::black() } else { Color::white() })
++    }
++
++    pub fn lighting_through(&self, object: Object, light: Light, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, left: Color) -> Color {
+         if !point.is_point() || !eye_vector.is_vector() || !normal_vector.is_vector() {
+             panic!("Invalid args. point = Tuple::point, eye_vector = Tuple::vector, normal_vector = Tuple::vector")
+         }
+@@ -57,7 +61,7 @@
+ 
+         let ambient_light = effective_color * self.ambient;
+ 
+-        if in_shadow {
++        if crate::proto::dark(&left) {
+             return ambient_light;
+         }
+ 
+@@ -77,7 +81,7 @@
+                 specular = light.intensity * self.specular * factor;
+             }
+         }
+-        ambient_light + difuse + specular
++        ambient_light + difuse * left + specular * left
+     }
+ }
+ 
+Only in proto/src: proto.rs
+diff -ru orig/src/world.rs proto/src/world.rs
+--- orig/src/world.rs	2027-01-02 01:19:13.000000000 -0300
++++ proto/src/world.rs	2027-01-02 01:49:30.832148500 -0300
+@@ -52,10 +52,14 @@
+         let cached = self.inverses.len() == self.objects.len();
+         for (i, object) in self.objects.iter().enumerate() {
+             let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+-            object.each_t(ray.set_transform(inverse), &mut |t| hits.push(Hit { t, object }));
++            let local_ray = ray.set_transform(inverse);
++            let entering = crate::proto::entering(object, local_ray);
++            object.each_t(local_ray, &mut |t| hits.push(Hit { t, object, body: 0, entering }));
+         }
+-        for group in self.groups.iter() {
++        for (i, group) in self.groups.iter().enumerate() {
++            let start = hits.len();
+             group.collect(ray, &mut hits);
++            for hit in &mut hits[start..] { hit.body = i + 1; }
+         }
+         hits.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+         hits
+@@ -67,9 +71,10 @@
+         for &light in self.lights.iter() {
+             // Passo 3 (D-27): com a luz atras da superficie, lighting() so devolve o ambiente, com ou sem
+             // sombra; o raio de sombra seria jogado fora. A conta e a de la, sem mudar nada: outra muda a imagem.
+-            let behind = (light.position - comps.over_point).normalize().dot(comps.normal_v) < 0.;
+-            let shadowed = behind || self.is_shadowed(comps.over_point, light);
+-            let color = comps.object.material().lighting(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, shadowed);
++            let behind = (light.position - if crate::proto::plant(1) { comps.point } else { comps.over_point }).normalize().dot(comps.normal_v) < 0.;
++            let as_today = crate::proto::inner() > 0 && comps.leaving && comps.object.material().transparency > 0.;
++            let left = if behind { Color::black() } else { self.light_left(comps.over_point, light, as_today) };
++            let color = comps.object.material().lighting_through(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, left);
+             surface = surface + color;
+         }
+         let reflected = self.reflected_color(comps, remaining);
+@@ -112,24 +117,32 @@
+     }
+ 
+     pub fn is_shadowed(&self, point: Tuple, light: Light) -> bool {
++        crate::proto::dark(&self.light_left(point, light, false))
++    }
++
++    pub fn light_left(&self, point: Tuple, light: Light, opaque: bool) -> Color {
+         crate::count!();
+         let shadow_vector : Tuple = light.position - point;
+         let distance = shadow_vector.length();
+         let direction = shadow_vector.normalize();
+ 
+         let shadow_ray  = Ray::new(point, direction);
++        let mut left = Color::white();
+         // Passo 3 (D-34): sombra e sim ou nao, entao basta um acerto entre o ponto e a luz, em qualquer ordem.
+         // Passo 3 (D-36): isto supoe que todo objeto tapa a luz por inteiro; se o vidro deixar passar, a regra muda.
+         let cached = self.inverses.len() == self.objects.len();
+         for (i, object) in self.objects.iter().enumerate() {
+             let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+-            let mut found = false;
+-            object.each_t(shadow_ray.set_transform(inverse), &mut |t| found |= Hit::blocks(t, distance, found));
+-            if found {
+-                return true;
++            object.each_t(shadow_ray.set_transform(inverse), &mut |t| crate::proto::filter(&mut left, object, shadow_ray, t, distance, opaque));
++            if crate::proto::dark(&left) {
++                return left;
+             }
+         }
+-        self.groups.iter().any(|group| group.any(shadow_ray, distance))
++        for group in self.groups.iter() {
++            group.filter(shadow_ray, distance, &mut left, opaque);
++            if crate::proto::dark(&left) { break; }
++        }
++        left
+     }
+ 
+     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {

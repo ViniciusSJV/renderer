@@ -39,7 +39,7 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 0,65 s de render, 0,84 s no total (2027-01-02, Windows) |
 | Portão | `node tools/enki/gate-run.js` | saída 0, 12 `identica` (2027-01-02, Windows); cerca de 15 s, e 24,4 s compilando do zero |
 | Histórico das referências | `node tools/ruler/history.js` | 179 commits, 0 misturados (2027-01-02) |
-| CI depois do push | `node tools/enki/ci-green.js --repo <dono/nome> --sha <commit>` | `12505ff`: verde nos 6 jobs (2027-01-02) |
+| CI depois do push | `node tools/enki/ci-green.js --repo <dono/nome> --sha <commit>` | `02a3d0b`: verde nos 6 jobs (2027-01-02) |
 
 **Cuidado:** os programas de `caps/` gravam na pasta atual e sobrescrevem imagens versionadas. Compile aqui e rode o executável de uma pasta fora do repositório. `cap15` e `cena_video` precisam dos `.obj` copiados para lá.
 

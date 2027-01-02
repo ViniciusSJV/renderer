@@ -1,0 +1,25 @@
+{
+ "meta": {
+  "escrita": "antes de qualquer render do prototipo; so com as referencias de hoje abertas e o codigo lido",
+  "unidade": "pixels diferentes da referencia; estimativa a olho pela area na imagem",
+  "parede_de_dentro": "acesa: a luz entra no vidro e ilumina a face de dentro. como_hoje: a face de dentro continua sem essa luz"
+ },
+ "nao_mudam_em_nenhuma_opcao": ["cap4", "cap5", "cap6", "cap7", "cap9", "cap10", "cap14"],
+ "r2_sozinha": { "cap11": 0, "cap12": 0, "cap13": 0, "cap15": 250000, "cena_video": 4500 },
+ "r3_parede_acesa": {
+  "1_nenhuma_sombra": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 300000, "cena_video": 6500 },
+  "2_transparencia": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 300000, "cena_video": 6500 },
+  "3_transparencia_e_cor": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 300000, "cena_video": 6500 },
+  "4_transparencia_e_borda": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 300000, "cena_video": 6500 },
+  "5_transparencia_cor_e_borda": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 300000, "cena_video": 6500 }
+ },
+ "r3_parede_como_hoje": { "cap11": 80000, "cap12": 120000, "cap13": 45000, "cap15": 120000, "cena_video": 4000 },
+ "r2_e_r3_parede_acesa": { "cap11": 340000, "cap12": 450000, "cap13": 45000, "cap15": 350000, "cena_video": 7500 },
+ "igualdades_previstas": [
+  "cap11: opcoes 1, 2 e 3 dao a mesma imagem, porque o vidro tem transparencia 1 e cor branca; 4 igual a 5",
+  "cap15 e cena_video: opcoes 1 e 2 dao a mesma imagem, porque a transparencia e 1",
+  "cap12 e cap13: opcoes 2 e 3 dao a mesma imagem, porque o vidro e branco; 4 igual a 5",
+  "modo 000 do prototipo: as 12 identicas a referencia"
+ ],
+ "testes_do_livro": "quebram 2: shade_hit_with_a_transparent_material e shade_hit_with_a_reflective_or_transparent_material, em toda opcao da R3; nenhum com a R2 sozinha"
+}

@@ -1,0 +1,575 @@
+diff -ruN p4a/src/groups.rs p4b/src/groups.rs
+--- p4a/src/groups.rs
++++ p4b/src/groups.rs
+@@ -6,6 +6,7 @@
+ use crate::bounds::Bounds;
+ use crate::intersection::{Hit, Intersections};
+ use crate::ray::Ray;
++use crate::shadow::Shadow;
+ 
+ /// Passo 3 (D-34): maior coordenada de uma malha cuja caixa a sombra pode pular. Em triangulo grande, com o raio quase
+ /// no plano dele, o erro do `t` passa da folga, e a sombra mudaria. NaN e infinito tambem ficam de fora.
+@@ -131,27 +132,36 @@
+         }
+     }
+ 
+-    /// Se algum acerto do grupo tapa a luz, que esta em `limit`. Para no primeiro.
++    /// Passa a luz da sombra por cada acerto do grupo. Para quando nao sobra luz.
++    /// Passo 4 (D-55): vidro so filtra, entao ele nao encerra a busca, nem nos filhos nem nos subgrupos.
+     /// Passo 3 (D-34): a caixa toda depois da luz ou atras do ponto e pulada, mas so com `trusted_box()`. A folga cobre
+     /// o arredondamento: sem ela, a luz ou o ponto na borda da caixa poderia perder a sombra.
+     /// Passo 3 (D-30): o contador e novo; grupo e a soma dos contadores de `intersect`, `collect` e daqui.
+-    pub fn any(&self, ray: Ray, limit: f64) -> bool {
++    pub fn filter(&self, ray: Ray, limit: f64, outer: Option<&Matrix<4>>, shadow: &mut Shadow) {
+         crate::count!();
+-        let local_ray = ray.to_local(self.transform);
+-        let Some((enter, leave)) = self.local_bounds.range(local_ray) else { return false };
++        // Passo 4 (D-55): a borda do vidro precisa da normal no mundo, e por isso as inversas dos grupos se acumulam.
++        let own = (!self.transform.is_identity()).then(|| self.transform.inverse());
++        let local_ray = own.map_or(ray, |inverse| ray.set_transform(inverse));
++        let Some((enter, leave)) = self.local_bounds.range(local_ray) else { return };
+         let slack = 1e-6 * (1. + limit);
+         if (enter > limit + slack || leave < -slack) && self.trusted_box()
+             && local_ray.direction.dot(local_ray.direction) <= TRUSTED_DIRECTION {
+-            return false;
++            return;
+         }
++        let both = own.zip(outer).map(|(inverse, outer)| inverse * *outer);
++        let to_group = both.as_ref().or(own.as_ref()).or(outer);
+         for child in &self.children {
+-            let mut found = false;
+-            child.intersect_t(local_ray, &mut |t| found |= Hit::blocks(t, limit, found));
+-            if found {
+-                return true;
++            child.intersect_t(local_ray, &mut |t| shadow.cross(child, local_ray, t, to_group));
++            if shadow.is_dark() {
++                return;
++            }
++        }
++        for subgroup in &self.subgroups {
++            subgroup.filter(local_ray, limit, to_group, shadow);
++            if shadow.is_dark() {
++                return;
+             }
+         }
+-        self.subgroups.iter().any(|subgroup| subgroup.any(local_ray, limit))
+     }
+ 
+     pub fn intersect(&self, ray: Ray) -> Intersections {
+diff -ruN p4a/src/intersection.rs p4b/src/intersection.rs
+--- p4a/src/intersection.rs
++++ p4b/src/intersection.rs
+@@ -15,7 +15,10 @@
+     pub reflect_v: Tuple,
+     pub n1: f64,
+     pub n2: f64,
+-    pub inside: bool
++    pub inside: bool,
++    /// Se o raio sai do objeto por esta superficie. Passo 4 (D-56): `inside` nao serve para malha, porque a normal do
++    /// triangulo aponta para dentro.
++    pub leaving: bool
+ }
+ 
+ impl Computations {
+@@ -41,7 +44,8 @@
+             reflect_v: ray.direction.reflect(normal_v),
+             n1: 0.,
+             n2: 0.,
+-            inside
++            inside,
++            leaving: inside
+         }
+     }
+ 
+@@ -121,9 +125,9 @@
+ }
+ 
+ impl<'a> Hit<'a> {
+-    /// Se este `t` tapa a luz, que esta em `limit`. `already` diz se a mesma forma ja entregou um `t` que tapa.
+-    /// Passo 3 (D-34): NaN antes de um acerto valido quebra, e nunca vira "sem sombra" calado. Depois de um
+-    /// acerto valido ele nao muda a resposta: o ponto ja esta na sombra.
++    /// Se este `t` fica entre o ponto e a luz, que esta em `limit`. `already` diz se ja nao sobra luz nenhuma.
++    /// Passo 3 (D-34): NaN com luz sobrando quebra, e nunca vira "sem sombra" calado. Sem luz, ele nao muda a resposta.
++    /// Passo 4 (D-59): vidro nao encerra a conta, e um NaN depois dele quebra.
+     pub fn blocks(t: f64, limit: f64, already: bool) -> bool {
+         assert!(already || !t.is_nan(), "t NaN no raio de sombra");
+         t > 0. && t < limit
+@@ -149,6 +153,10 @@
+     /// buraco continua na lista: e limite aceito, e e o corte na base do bico do bule.
+     pub fn prepare_computations(&self, ray: Ray, hits: &[Hit<'a>]) -> Computations {
+         let mut comps = Computations::from(Intersection::new(self.t, *self.object), ray);
++        self.object.material().check_glass();
++        if let Object::Triangle(_) = self.object {
++            comps.leaving = !self.entering;
++        }
+         let mut containers: Vec<&Hit> = vec![];
+         let index = |inside: &[&Hit]| inside.last().map_or(1.0, |hit| hit.object.material().reflactive_index);
+         for hit in hits {
+diff -ruN p4a/src/lib.rs p4b/src/lib.rs
+--- p4a/src/lib.rs
++++ p4b/src/lib.rs
+@@ -24,4 +24,5 @@
+ pub mod groups;
+ pub mod triangle;
+ pub mod obj;
++pub mod shadow;
+ pub mod count;
+\ No newline at end of file
+diff -ruN p4a/src/materials.rs p4b/src/materials.rs
+--- p4a/src/materials.rs
++++ p4b/src/materials.rs
+@@ -2,6 +2,7 @@
+ use crate::lights::Light;
+ use crate::object::Object;
+ use crate::patterns::{Incuse, Patterns};
++use crate::shadow::is_dark;
+ use crate::tuple::Tuple;
+ 
+ #[derive(Debug, PartialEq, Clone, Copy)]
+@@ -40,7 +41,23 @@
+         material
+     }
+ 
++    /// Passo 4 (D-63): numero invalido no vidro daria cor NaN, sombra preta ou uma cor qualquer, calada. Quebra, tanto no
++    /// vidro que se ve quanto no que a luz da sombra atravessa.
++    pub fn check_glass(&self) {
++        let (index, clear, color) = (self.reflactive_index, self.transparency, self.color);
++        assert!(clear.is_finite() && clear >= 0., "transparencia invalida: {clear}");
++        if clear > 0. {
++            assert!(index.is_finite() && index > 0., "vidro com indice de refracao invalido: {index}");
++            assert!(!(color.red + color.green + color.blue).is_nan(), "vidro com cor invalida");
++        }
++    }
++
+     pub fn lighting(&self, object: Object, light: Light, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, in_shadow: bool) -> Color {
++        self.lighting_through(object, light, point, eye_vector, normal_vector, if in_shadow { Color::black() } else { Color::white() })
++    }
++
++    /// O mesmo que `lighting`, com a luz que sobrou no caminho. Passo 4 (D-55): ela filtra a difusa e o brilho, nao o ambiente.
++    pub fn lighting_through(&self, object: Object, light: Light, point: Tuple, eye_vector: Tuple, normal_vector: Tuple, left: Color) -> Color {
+         if !point.is_point() || !eye_vector.is_vector() || !normal_vector.is_vector() {
+             panic!("Invalid args. point = Tuple::point, eye_vector = Tuple::vector, normal_vector = Tuple::vector")
+         }
+@@ -57,7 +74,7 @@
+ 
+         let ambient_light = effective_color * self.ambient;
+ 
+-        if in_shadow {
++        if is_dark(left) {
+             return ambient_light;
+         }
+ 
+@@ -77,7 +94,7 @@
+                 specular = light.intensity * self.specular * factor;
+             }
+         }
+-        ambient_light + difuse + specular
++        ambient_light + difuse * left + specular * left
+     }
+ }
+ 
+diff -ruN p4a/src/shadow.rs p4b/src/shadow.rs
+--- p4a/src/shadow.rs
++++ p4b/src/shadow.rs
+@@ -0,0 +1,68 @@
++use crate::color::Color;
++use crate::intersection::Hit;
++use crate::matrix::Matrix;
++use crate::object::{Intersectable, Object};
++use crate::patterns::Incuse;
++use crate::ray::Ray;
++
++/// A luz que ainda sobra num raio de sombra, do ponto ate a lampada.
++/// Passo 4 (D-55): cada superficie de vidro no caminho multiplica a luz; objeto opaco zera. A ordem nao importa.
++pub struct Shadow {
++    ray: Ray,
++    limit: f64,
++    /// Passo 4 (D-56): para a parede de dentro do vidro, todo vidro tapa a luz por inteiro, como antes do passo 4.
++    solid: bool,
++    pub left: Color,
++}
++
++impl Shadow {
++    /// `ray` esta no mundo, com a direcao de comprimento 1; a luz esta em `limit`.
++    pub fn new(ray: Ray, limit: f64, solid: bool) -> Self {
++        Shadow { ray, limit, solid, left: Color::white() }
++    }
++
++    pub fn is_dark(&self) -> bool {
++        is_dark(self.left)
++    }
++
++    /// Conta o `t` de um objeto. `ray` esta no espaco do grupo do objeto, e `to_group` leva do mundo ate ele;
++    /// `None` e objeto solto, ou grupos todos sem transform.
++    pub fn cross(&mut self, object: &Object, ray: Ray, t: f64, to_group: Option<&Matrix<4>>) {
++        let dark = self.is_dark();
++        if !Hit::blocks(t, self.limit, dark) || dark {
++            return;
++        }
++        // Passo 4 (D-63): antes de perguntar se e vidro; transparencia NaN ou negativa passaria por objeto opaco.
++        object.material().check_glass();
++        self.left = if self.solid || !object.is_glass() { Color::black() } else { self.left * self.passes(object, ray, t, to_group) };
++    }
++
++    /// Passo 4 (D-55): transparencia x cor x (1 - borda), cada uma entre 0 e 1. A borda e a parte que o vidro reflete
++    /// (Schlick), e so existe com `reflective`, como em `shade_hit`. Ela supoe ar do outro lado do vidro.
++    fn passes(&self, object: &Object, ray: Ray, t: f64, to_group: Option<&Matrix<4>>) -> Color {
++        let material = object.material();
++        let index = material.reflactive_index;
++        let mut clear = material.transparency.min(1.);
++        if material.reflective > 0. {
++            // A normal vai ate o mundo, e nao o raio ate o grupo: escala desigual no grupo muda o angulo.
++            let mut normal = object.normal_at(ray.position(t));
++            if let Some(inverse) = to_group {
++                normal = inverse.transpose() * normal;
++                normal.w = 0.;
++                normal = normal.normalize();
++            }
++            let cos = self.ray.direction.dot(normal).abs().min(1.);
++            let r0 = ((1. - index) / (1. + index)).powi(2);
++            clear *= 1. - (r0 + (1. - r0) * (1. - cos).powi(5));
++        }
++        // O desenho e perguntado no mesmo ponto do mundo que `lighting` usa: a sombra tem a cor que se ve no vidro.
++        let color = material.pattern.map_or(material.color, |pattern| pattern.color_at_object(*object, self.ray.position(t)));
++        // Passo 4 (D-63): a cor do desenho; `clamp` trocaria NaN por 1, e a sombra sairia clara, calada.
++        assert!(!(color.red + color.green + color.blue).is_nan(), "vidro com cor invalida");
++        color.clamp(0., 1.) * clear
++    }
++}
++
++pub fn is_dark(left: Color) -> bool {
++    left.red == 0. && left.green == 0. && left.blue == 0.
++}
+diff -ruN p4a/src/world.rs p4b/src/world.rs
+--- p4a/src/world.rs
++++ p4b/src/world.rs
+@@ -4,6 +4,7 @@
+ use crate::lights::Light;
+ use crate::object::{Intersectable, Object};
+ use crate::ray::Ray;
++use crate::shadow::{is_dark, Shadow};
+ use crate::tuple::Tuple;
+ use crate::groups::Groups;
+ 
+@@ -72,8 +73,10 @@
+             // Passo 3 (D-27): com a luz atras da superficie, lighting() so devolve o ambiente, com ou sem
+             // sombra; o raio de sombra seria jogado fora. A conta e a de la, sem mudar nada: outra muda a imagem.
+             let behind = (light.position - comps.over_point).normalize().dot(comps.normal_v) < 0.;
+-            let shadowed = behind || self.is_shadowed(comps.over_point, light);
+-            let color = comps.object.material().lighting(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, shadowed);
++            // Passo 4 (D-56): a parede de dentro do vidro fica como antes: acesa, o vidro da cap11 sairia todo branco.
++            let inner_wall = comps.leaving && comps.object.is_glass();
++            let left = if behind { Color::black() } else { self.light_left(comps.over_point, light, inner_wall) };
++            let color = comps.object.material().lighting_through(comps.object, light, comps.over_point, comps.eye_v, comps.normal_v, left);
+             surface = surface + color;
+         }
+         let reflected = self.reflected_color(comps, remaining);
+@@ -115,25 +118,38 @@
+         self.color_at(refract_ray, remaining - 1) * comps.object.material().transparency
+     }
+ 
++    /// Se nenhuma luz chega ao ponto.
+     pub fn is_shadowed(&self, point: Tuple, light: Light) -> bool {
++        is_dark(self.light_left(point, light, false))
++    }
++
++    /// Quanto da luz chega ao ponto, de 0 a 1 em cada cor. Com `solid`, vidro tapa como objeto opaco.
++    /// Passo 4 (D-64): o count! veio de `is_shadowed`, para contar a mesma coisa.
++    pub fn light_left(&self, point: Tuple, light: Light, solid: bool) -> Color {
+         crate::count!();
+         let shadow_vector : Tuple = light.position - point;
+         let distance = shadow_vector.length();
+         let direction = shadow_vector.normalize();
+ 
+         let shadow_ray  = Ray::new(point, direction);
+-        // Passo 3 (D-34): sombra e sim ou nao, entao basta um acerto entre o ponto e a luz, em qualquer ordem.
+-        // Passo 3 (D-36): isto supoe que todo objeto tapa a luz por inteiro; se o vidro deixar passar, a regra muda.
++        let mut shadow = Shadow::new(shadow_ray, distance, solid);
++        // Passo 3 (D-34): basta um objeto opaco entre o ponto e a luz, em qualquer ordem.
++        // Passo 4 (D-55): com vidro no caminho, a busca continua ate nao sobrar luz.
+         let cached = self.inverses.len() == self.objects.len();
+         for (i, object) in self.objects.iter().enumerate() {
+             let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+-            let mut found = false;
+-            object.each_t(shadow_ray.set_transform(inverse), &mut |t| found |= Hit::blocks(t, distance, found));
+-            if found {
+-                return true;
++            object.each_t(shadow_ray.set_transform(inverse), &mut |t| shadow.cross(object, shadow_ray, t, None));
++            if shadow.is_dark() {
++                return shadow.left;
++            }
++        }
++        for group in &self.groups {
++            group.filter(shadow_ray, distance, None, &mut shadow);
++            if shadow.is_dark() {
++                break;
+             }
+         }
+-        self.groups.iter().any(|group| group.any(shadow_ray, distance))
++        shadow.left
+     }
+ 
+     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {
+@@ -572,7 +588,8 @@
+ 
+         let comp = xs.data[0].prepare_computations(ray, &xs);
+         let color = world.shade_hit(comp, 5);
+-        assert_equivalent!(color, Color::new(0.93642, 0.68642, 0.68642));
++        // No livro, o vermelho e 0.93642: la o chao de vidro tapa a luz. Passo 4 (D-58): agora passa metade dela.
++        assert_equivalent!(color, Color::new(1.12546, 0.68642, 0.68642));
+     }
+ 
+     #[test]
+@@ -600,6 +617,7 @@
+ 
+         let comp = xs.data[0].prepare_computations(ray, &xs);
+         let color = world.shade_hit(comp, 5);
+-        assert_equivalent!(color, Color::new(0.93391, 0.69643, 0.69243));
++        // No livro, o vermelho e 0.93391. Passo 4 (D-58): agora passa metade da luz, menos a borda.
++        assert_equivalent!(color, Color::new(1.10724, 0.69643, 0.69243));
+     }
+ }
+\ No newline at end of file
+diff -ruN p4a/tests/glass.rs p4b/tests/glass.rs
+--- p4a/tests/glass.rs
++++ p4b/tests/glass.rs
+@@ -205,3 +205,239 @@
+         assert_eq!(String::from_utf8_lossy(&child.stderr).contains("AVISO malha de vidro com faces ao contrario"), warns, "{kind}");
+     }
+ }
++
++// ---- A sombra (R3) ----
++
++/// Vidro sem borda nem cor, para a conta ficar a vista.
++fn plain(transparency: f64) -> Material {
++    let mut material = Material::phong();
++    material.transparency = transparency;
++    material
++}
++fn tinted(color: Color, transparency: f64) -> Material { let mut m = plain(transparency); m.color = color; m }
++fn ball(y: f64, material: Material) -> Object { placed(Sphere::default().into(), material, shift(0., y, 0.)) }
++/// A luz que chega na origem, com a lampada no alto do eixo y.
++fn left(objects: Vec<Object>, groups: Vec<Groups>) -> Color {
++    let light = lamp(0., 50., 0.);
++    world(objects, groups, light).light_left(p(0., 0., 0.), light, false)
++}
++fn gray(k: f64) -> Color { Color::new(k, k, k) }
++fn check(name: &str, got: Color, expected: Color) { assert!(close(got, expected), "{name}: {got:?}, esperado {expected:?}"); }
++fn message<T>(ask: impl FnOnce() -> T) -> String {
++    match catch_unwind(AssertUnwindSafe(ask)) {
++        Ok(_) => "nao quebrou".into(),
++        Err(e) => e.downcast_ref::<String>().cloned().or(e.downcast_ref::<&str>().map(|s| s.to_string())).unwrap_or_default(),
++    }
++}
++
++#[test]
++fn each_glass_surface_takes_its_part_of_the_light() {
++    let (half, solid) = (ball(5., plain(0.5)), ball(9., Material::phong()));
++    check("sem nada", left(vec![], vec![]), gray(1.));
++    check("um vidro, duas superficies", left(vec![half], vec![]), gray(0.25));
++    check("dois vidros", left(vec![half, ball(12., plain(0.4))], vec![]), gray(0.04));
++    check("quase opaco", left(vec![ball(5., plain(0.01))], vec![]), gray(0.0001));
++    check("vidro e opaco", left(vec![half, solid], vec![]), gray(0.));
++    check("opaco e vidro", left(vec![solid, half], vec![]), gray(0.));
++    check("vidro depois da luz", left(vec![ball(60., plain(0.5))], vec![]), gray(1.));
++    check("transparencia acima de 1", left(vec![ball(5., plain(3.))], vec![]), gray(1.));
++    check("cor", left(vec![ball(5., tinted(Color::new(0.5, 1., 0.2), 0.5))], vec![]), Color::new(0.0625, 0.25, 0.01));
++    check("cor acima de 1", left(vec![ball(5., tinted(Color::new(7., 1., 1.), 0.5))], vec![]), gray(0.25));
++    let (red, blue) = (ball(5., tinted(Color::new(1., 0.2, 0.2), 1.)), ball(9., tinted(Color::new(0.2, 0.2, 1.), 1.)));
++    check("duas cores", left(vec![red, blue], vec![]), left(vec![blue, red], vec![]));
++    let (light, inside) = (lamp(0., 5., 0.), lamp(0., 20., 0.));
++    check("luz dentro do vidro", world(vec![half], vec![], light).light_left(p(0., 0., 0.), light, false), gray(0.5));
++    check("ponto dentro do vidro", world(vec![half], vec![], inside).light_left(p(0., 5., 0.), inside, false), gray(0.5));
++    let one = world(vec![half], vec![], light);
++    assert!(!one.is_shadowed(p(0., 0., 0.), inside), "um resto de luz nao e sombra");
++}
++
++#[test]
++fn a_glass_in_a_group_does_not_end_the_search() {
++    let half = |y: f64| ball(y, plain(0.5));
++    let group = |objects: Vec<Object>| Groups::from(objects);
++    let solid = || ball(20., Material::phong());
++    check("irmaos", left(vec![], vec![group(vec![half(5.), half(9.)])]), gray(0.0625));
++    check("vidro e opaco irmaos", left(vec![], vec![group(vec![half(5.), solid()])]), gray(0.));
++    check("dois grupos", left(vec![], vec![group(vec![half(5.)]), group(vec![half(9.)])]), gray(0.0625));
++    check("opaco no outro grupo", left(vec![], vec![group(vec![half(5.)]), group(vec![solid()])]), gray(0.));
++    check("objeto e grupo", left(vec![half(5.)], vec![group(vec![half(9.)])]), gray(0.0625));
++    check("dois subgrupos", left(vec![], vec![Groups::from_subgroups(vec![group(vec![half(5.)]), group(vec![half(9.)])])]), gray(0.0625));
++    check("opaco no outro subgrupo", left(vec![], vec![Groups::from_subgroups(vec![group(vec![half(5.)]), group(vec![solid()])])]), gray(0.));
++    let mut mixed = Groups::from_subgroups(vec![group(vec![half(5.)])]);
++    mixed.children.push(half(9.));
++    check("filho e subgrupo", left(vec![], vec![mixed]), gray(0.0625));
++    // Uma malha deixa passar o mesmo que a forma dela. Fora da diagonal das faces: na aresta a luz conta duas vezes.
++    let light = lamp(0.3, 50., 0.1);
++    let cube = world(vec![placed(Cube::default().into(), glass(1.5, 0.5), shift(0., 5., 0.))], vec![], light);
++    let mesh = world(vec![], vec![at(build_bvh(parse_obj(CUBE, glass(1.5, 0.5))), shift(0., 5., 0.))], light);
++    check("malha", mesh.light_left(p(0.3, 0., 0.1), light, false), cube.light_left(p(0.3, 0., 0.1), light, false));
++}
++
++#[test]
++fn the_edge_of_the_glass_lets_less_light_through() {
++    let mut clear = plain(1.);
++    clear.reflective = 0.1;
++    clear.reflactive_index = 1.5;
++    // De frente: 1 - 0,04 por superficie. Com o angulo de cosseno 0,6: 1 - (0,04 + 0,96 * 0,4^5), ou 0,9501696.
++    check("de frente", left(vec![ball(5., clear)], vec![]), gray(0.96 * 0.96));
++    check("de lado", left(vec![placed(Sphere::default().into(), clear, shift(0.8, 5., 0.))], vec![]), gray(0.9501696 * 0.9501696));
++    clear.reflective = 0.;
++    check("sem reflexo, sem borda", left(vec![placed(Sphere::default().into(), clear, shift(0.8, 5., 0.))], vec![]), gray(1.));
++    // O angulo e o do mundo: a mesma bola deformada, solta, num grupo e em dois grupos.
++    clear.reflective = 0.1;
++    let (outer, inner) = (shift(0.5, 5., 0.) * scale(1., 1., 8.), Matrix::rotation_x(0.6) * scale(1., 3., 1.));
++    let alone = left(vec![placed(Sphere::default().into(), clear, outer * inner)], vec![]);
++    let sphere = |transform| Groups::from(vec![placed(Sphere::default().into(), clear, transform)]);
++    check("num grupo", left(vec![], vec![at(sphere(inner), outer)]), alone);
++    check("em dois grupos", left(vec![], vec![at(Groups::from_subgroups(vec![at(sphere(Matrix::identity()), inner)]), outer)]), alone);
++    assert!(alone.red < 0.92, "o caso tem de ter borda: {alone:?}");
++}
++
++#[test]
++fn a_pattern_on_the_glass_tints_the_shadow_where_the_light_crosses() {
++    let stripes = |x: f64| {
++        let mut material = plain(1.);
++        material.pattern = Some(renderer::patterns::Stripe::new(Color::new(1., 0.5, 0.), Color::new(0., 0.5, 1.)).into());
++        left(vec![placed(Cube::default().into(), material, shift(x, 5., 0.) * scale(3., 1., 1.))], vec![])
++    };
++    check("primeira listra", stripes(-1.5), Color::new(1., 0.25, 0.));
++    check("segunda listra", stripes(1.5), Color::new(0., 0.25, 1.));
++    // Em grupo deslocado, a cor e a que `lighting` mostra naquele ponto do mundo.
++    let mut material = plain(1.);
++    let stripe = renderer::patterns::Stripe::new(Color::new(1., 0.5, 0.), Color::new(0., 0.5, 1.));
++    material.pattern = Some(stripe.into());
++    let cube = placed(Cube::default().into(), material, Matrix::identity());
++    for shift_x in [-0.5, 0.5, 0.9] {
++        let seen = { use renderer::patterns::Incuse; stripe.color_at_object(cube, p(0., 5., 0.)) };
++        check("em grupo", left(vec![], vec![at(Groups::from(vec![cube]), shift(shift_x, 5., 0.))]), seen * seen);
++    }
++}
++
++#[test]
++fn filtered_light_dims_diffuse_and_highlight_but_not_ambient() {
++    // Lampada e olho de frente: difusa 0,9, brilho 0,9 e ambiente 0,1. O vidro entre a luz e o ponto deixa 0,25.
++    let light = lamp(0., 50., 0.);
++    let (eye, up) = (Ray::new(p(0., 3., 0.), v(0., -1., 0.)), Plane::default().into());
++    let open = world(vec![up], vec![], light).color_at(eye, 0);
++    check("sem vidro", open, gray(1.9));
++    check("com vidro", world(vec![up, ball(6., plain(0.5))], vec![], light).color_at(eye, 0), gray(0.1 + 1.8 * 0.25));
++}
++
++#[test]
++fn the_inner_wall_of_the_glass_stays_as_it_was() {
++    // So a difusa: o que aparece e a luz que chega na parede. A conta de antes do passo 4 e `solid`.
++    let mut wall = plain(1.);
++    wall.ambient = 0.;
++    wall.specular = 0.;
++    let shapes = |material: Material| [
++        ("esfera", world(vec![placed(Sphere::default().into(), material, Matrix::identity())], vec![], lamp(0., 0., 0.))),
++        ("malha", world(vec![], vec![build_bvh(parse_obj(CUBE, material))], lamp(0., 0., 0.))),
++        ("triangulos soltos", world(parse_obj(CUBE, material), vec![], lamp(0., 0., 0.))),
++    ];
++    // O olho dentro do vidro, e a parede em frente.
++    let inside = Ray::new(p(0.1, 0.2, 0.), v(0., 0., 1.));
++    for (name, mut world) in shapes(wall) {
++        for (place, light, lit) in [("fora", lamp(0.1, 0.2, -9.), false), ("dentro", lamp(0.1, 0.2, -0.5), true)] {
++            world.lights = vec![light];
++            let color = world.color_at(inside, 0).red;
++            assert_eq!(color > 0.5, lit, "{name}, lampada {place}: {color}");
++            assert_eq!(color > 0., lit, "{name}, lampada {place}: {color}");
++        }
++        // Com a lampada dentro, outro vidro no caminho tapa por inteiro, como antes.
++        world.lights = vec![lamp(0.1, 0.2, -0.5)];
++        world.objects.push(placed(Sphere::default().into(), wall, shift(0.1, 0.2, 0.1) * scale(0.2, 0.2, 0.2)));
++        let behind = Ray::new(p(0.1, 0.2, 0.5), v(0., 0., 1.));
++        assert_eq!(world.color_at(behind, 0).red, 0., "{name}, lampada dentro e outro vidro no meio");
++        // Por fora, a parede do lado da lampada recebe a luz inteira.
++        world.lights = vec![lamp(0.1, 0.2, -9.)];
++        assert!(world.color_at(Ray::new(p(0.1, 0.2, -5.), v(0., 0., 1.)), 0).red > 0.5, "{name}, por fora");
++    }
++}
++
++#[test]
++fn a_nan_or_a_flat_object_after_a_glass_breaks() {
++    let (half, solid) = (ball(5., plain(0.5)), ball(5., Material::phong()));
++    let invalid: Object = Triangle::new(p(f64::NAN, 9., 0.), p(1., 9., 0.), p(0., 9., 1.)).into();
++    let flat = || { let mut world = World::default(); world.objects = vec![ball(9., Material::phong())]; world.objects[0].set_transform(scale(1., 0., 1.)); world.objects[0] };
++    let ask = |first: Object, second: Object, grouped: bool| message(|| {
++        let light = lamp(0., 50., 0.);
++        let mut world = World::default();
++        if grouped { world.groups = vec![Groups::from(vec![first]), Groups::from(vec![second])] } else { world.objects = vec![first, second] }
++        world.light_left(p(0., 0., 0.), light, false)
++    });
++    for grouped in [false, true] {
++        assert_eq!(ask(half, invalid, grouped), "t NaN no raio de sombra", "em grupo: {grouped}");
++        assert_eq!(ask(solid, invalid, grouped), "nao quebrou", "opaco antes, em grupo: {grouped}");
++    }
++    assert_ne!(ask(half, flat(), false), "nao quebrou", "sem inversa, depois do vidro");
++    assert_eq!(ask(solid, flat(), false), "nao quebrou", "sem inversa, depois do opaco");
++}
++
++#[test]
++fn a_glass_with_invalid_numbers_is_refused_in_the_shadow() {
++    let seen = |material: Material| message(|| world(vec![ball(5., material)], vec![], lamp(0., 50., 0.)).color_at(Ray::new(p(0., 0., 0.), v(0., 1., 0.)), 3));
++    for index in [f64::INFINITY, f64::NAN, -1., -1.5, 0.] {
++        let mut material = plain(1.);
++        material.reflactive_index = index;
++        assert!(message(|| left(vec![ball(5., material)], vec![])).starts_with("vidro com indice de refracao invalido"), "indice {index}");
++        assert!(seen(material).starts_with("vidro com indice de refracao invalido"), "visto de frente, indice {index}");
++    }
++    let nan = tinted(Color::new(1., f64::NAN, 1.), 1.);
++    assert_eq!(message(|| left(vec![ball(5., nan)], vec![])), "vidro com cor invalida");
++    assert_eq!(seen(nan), "vidro com cor invalida");
++    for clear in [f64::INFINITY, f64::NAN, -0.5] {
++        assert!(seen(plain(clear)).starts_with("transparencia invalida"), "transparencia {clear}");
++        assert!(message(|| left(vec![ball(5., plain(clear))], vec![])).starts_with("transparencia invalida"), "na sombra, transparencia {clear}");
++    }
++    let mut drawn = plain(1.);
++    drawn.pattern = Some(renderer::patterns::Stripe::new(Color::new(f64::NAN, 1., 1.), Color::new(f64::NAN, 1., 1.)).into());
++    assert_eq!(message(|| left(vec![ball(5., drawn)], vec![])), "vidro com cor invalida", "desenho");
++    // Bolha de ar dentro do vidro: indice menor que 1 e valido.
++    let mut bubble = plain(1.);
++    bubble.reflactive_index = 0.66;
++    check("bolha", left(vec![ball(5., bubble)], vec![]), gray(1.));
++}
++
++#[test]
++fn a_surface_a_hair_away_from_the_point_still_counts() {
++    // 5e-8: menos que isso e so arredondamento; `t > 1e-7` perderia esta superficie.
++    let light = lamp(0., 50., 0.);
++    for (name, object, expected) in [("vidro", ball(1. + 5e-8, plain(0.5)), 0.25),
++        ("opaco", Triangle::new(p(-5., 5e-8, -5.), p(5., 5e-8, -5.), p(0., 5e-8, 5.)).into(), 0.)] {
++        check(name, world(vec![object], vec![], light).light_left(p(0., 0., 0.), light, false), gray(expected));
++        check(name, world(vec![], vec![Groups::from(vec![object])], light).light_left(p(0., 0., 0.), light, false), gray(expected));
++    }
++}
++
++#[test]
++fn a_box_a_hair_behind_the_point_is_not_skipped() {
++    // Achado por sorteio: o arredondamento poe a caixa 6,6e-10 atras do ponto, e o triangulo 3,5e-15 a frente dele.
++    let corners = [p(8.832469099033295, 4.707342137027821, 7.783728644429853), p(-9.331602430107264, -0.584318261422601, 5.713816211936646),
++        p(-1.5062541513219707, -6.404322708058854, -5.243330102589832)];
++    let point = p(-9.33160243010727, -0.584318261422601, 5.713816211936646);
++    let light = lamp(-9.331700598405732, -7.366130437147242, -0.3973412496127668);
++    for (name, material, expected) in [("opaco", Material::phong(), 0.), ("vidro", plain(0.5), 0.5)] {
++        let face = placed(Triangle::new(corners[0], corners[1], corners[2]).into(), material, Matrix::identity());
++        check(name, world(vec![face], vec![], light).light_left(point, light, false), gray(expected));
++        check(name, world(vec![], vec![Groups::from(vec![face])], light).light_left(point, light, false), gray(expected));
++    }
++}
++
++#[test]
++fn the_wall_of_a_glass_without_lid_has_one_color() {
++    // O mesmo ponto da parede de dentro, visto pela boca e de dentro. Contar faces daria duas respostas.
++    let mut wall = plain(1.);
++    wall.ambient = 0.;
++    wall.specular = 0.;
++    let mut tube = renderer::cylinder::Cylinder::default();
++    (tube.minimum, tube.maximum, tube.closed) = (-1., 1., false);
++    let object = placed(tube.into(), wall, Matrix::identity());
++    for (place, light, lit) in [("fora", lamp(0., 0., -9.), false), ("dentro", lamp(0., 0., 0.), true)] {
++        let world = world(vec![object], vec![], light);
++        for (from, eye) in [("pela boca", p(0., 3., -0.5)), ("de dentro", p(0., 0., -0.9))] {
++            let color = world.color_at(Ray::new(eye, (p(0., 0., 1.) - eye).normalize()), 0).red;
++            assert_eq!(color > 0.5, lit, "{from}, lampada {place}: {color}");
++        }
++    }
++}

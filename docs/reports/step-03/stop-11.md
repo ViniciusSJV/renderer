@@ -1,6 +1,6 @@
 # Passo 3, Parada 11: P9, o fechamento
 
-**Data:** 2027-01-02. **Estado:** linha de base gravada com o "pode gravar" de 2027-01-02. Validada de antemão pela pessoa na mesma data, com condições (seção 15). O CI do commit da P9 sai depois do push.
+**Data:** 2027-01-02. **Estado:** linha de base gravada com o "pode gravar" de 2027-01-02. Validada de antemão pela pessoa na mesma data, com condições (seção 15). O CI do commit da P9, `02a3d0b`: [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/53247311553) nos 6 jobs, em Linux e Windows (anotado em 2027-01-02, na spec do passo 4). **O passo 3 está fechado.**
 **Escopo:** só a P9, na [spec](../../plan/spec-03-speed.md). Nenhuma linha de `src/`, de `tests/` ou de `tools/ruler/` mudou; em `tools/`, só as duas linhas da linha de base. O passo 4 não começou.
 
 Legenda: **[verificado]** li ou executei nesta sessão; **[leitura]** interpretação minha; **[relatório]** veio de um relatório do passo, sem refazer agora; **[previsão]** escrito antes de medir.
@@ -139,9 +139,9 @@ Gerei a candidata num clone fora do repositório, com medida nova. O portão apr
 | Contagem da malha igual à tabela | cumprido [verificado] | seção 3 |
 | Tempo com e sem a compilação | cumprido [verificado] | seção 4 |
 | `history.js`: 0 misturados | cumprido [verificado] | seção 3 |
-| CI verde em todos os jobs, em Linux e Windows | cumprido em `12505ff` [verificado]; **falta no commit da P9** | seção 2 |
+| CI verde em todos os jobs, em Linux e Windows | cumprido em `12505ff` e no commit da P9, `02a3d0b` [verificado] | seção 2 e início |
 
-**O passo ainda não está fechado.** Falta o CI verde do commit da P9.
+**Passo fechado:** o CI do commit da P9 ficou verde.
 
 ## 9. Balanço do passo 3
 O que segue vem dos relatórios 1 a 10, menos onde está marcado.

@@ -1,0 +1,484 @@
+diff -ruN orig/src/groups.rs p4a/src/groups.rs
+--- orig/src/groups.rs
++++ p4a/src/groups.rs
+@@ -124,7 +124,7 @@
+             return;
+         }
+         for child in &self.children {
+-            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child }));
++            child.intersect_t(local_ray, &mut |t| hits.push(Hit { t, object: child, body: 0, entering: child.enters(local_ray) }));
+         }
+         for subgroup in &self.subgroups {
+             subgroup.collect(local_ray, hits);
+diff -ruN orig/src/intersection.rs p4a/src/intersection.rs
+--- orig/src/intersection.rs
++++ p4a/src/intersection.rs
+@@ -73,7 +73,10 @@
+         Intersection { t, object }
+     }
+ 
++    /// Passo 4 (D-65): nao sabe de que malha veio cada triangulo, e por isso recusa malha de vidro em vez de errar calado.
+     pub fn prepare_computations(self, ray: Ray, xs: &Intersections) -> Computations {
++        assert!(!xs.data.iter().any(|x| matches!(x.object, Object::Triangle(_)) && x.object.is_glass()),
++            "malha de vidro so pelo caminho do render, color_at");
+         let mut comps = Computations::from(self, ray);
+         let mut containers: Vec<Object> = vec![];
+         for intersect in xs.data.iter() {
+@@ -111,6 +114,10 @@
+ pub struct Hit<'a> {
+     pub t: f64,
+     pub object: &'a Object,
++    /// Passo 4 (D-57): 0 para objeto solto; senao, a posicao do grupo no mundo, mais 1.
++    pub body: usize,
++    /// Passo 4 (D-57): so para triangulo; ver `Object::enters`.
++    pub entering: bool,
+ }
+ 
+ impl<'a> Hit<'a> {
+@@ -124,23 +131,39 @@
+ 
+     /// Passo 3 (D-27): `t` e objeto, como em `Intersection`. So o `t` confundiria dois vidros encostados.
+     fn same(&self, other: &Hit) -> bool {
+-        self.t == other.t && self.object == other.object
++        self.t == other.t && self.body == other.body && std::ptr::eq(self.object, other.object)
+     }
+ 
+-    /// O mesmo que `Intersection::prepare_computations`, sem copiar os objetos da lista.
+-    /// Passo 3 (D-27): compara o valor do objeto, e nao o endereco, para responder igual ao caminho antigo.
++    /// Se os dois acertos sao do mesmo corpo de vidro.
++    /// Passo 4 (D-57): triangulos da mesma malha e do mesmo material sao um corpo so; as outras formas, cada uma o seu.
++    /// Pelo endereco: duas formas iguais em dois subgrupos tem o mesmo valor e sao dois corpos.
++    fn same_body(&self, other: &Hit) -> bool {
++        self.body == other.body && match (self.object, other.object) {
++            (Object::Triangle(a), Object::Triangle(b)) => a.material == b.material,
++            (a, b) => std::ptr::eq(a, b),
++        }
++    }
++
++    /// O mesmo que `Intersection::prepare_computations`, sem copiar os objetos da lista, e com a malha de vidro certa.
++    /// Passo 4 (D-57): no triangulo, quem diz se o raio entra ou sai e a face. Quem entra por uma face e sai por um
++    /// buraco continua na lista: e limite aceito, e e o corte na base do bico do bule.
+     pub fn prepare_computations(&self, ray: Ray, hits: &[Hit<'a>]) -> Computations {
+         let mut comps = Computations::from(Intersection::new(self.t, *self.object), ray);
+-        let mut containers: Vec<&Object> = vec![];
+-        let index = |inside: &[&Object]| inside.last().map_or(1.0, |object| object.material().reflactive_index);
++        let mut containers: Vec<&Hit> = vec![];
++        let index = |inside: &[&Hit]| inside.last().map_or(1.0, |hit| hit.object.material().reflactive_index);
+         for hit in hits {
+             let found = hit.same(self);
++            let open = containers.iter().rposition(|other| other.same_body(hit));
++            let mesh = matches!(hit.object, Object::Triangle(_));
++            let enters = if mesh { hit.entering } else { open.is_none() };
+             if found {
+-                comps.n1 = index(&containers);
++                // Quem sai de uma malha sem ter entrado passou por um buraco, mas vinha de dentro dela.
++                comps.n1 = if mesh && !enters && open.is_none() { hit.object.material().reflactive_index } else { index(&containers) };
+             }
+-            match containers.iter().position(|object| *object == hit.object) {
+-                Some(i) => { containers.remove(i); }
+-                None => containers.push(hit.object),
++            if enters {
++                containers.push(hit);
++            } else if let Some(i) = open {
++                containers.remove(i);
+             }
+             if found {
+                 comps.n2 = index(&containers);
+diff -ruN orig/src/obj.rs p4a/src/obj.rs
+--- orig/src/obj.rs
++++ p4a/src/obj.rs
+@@ -1,3 +1,4 @@
++use std::collections::HashMap;
+ use std::fs::read_to_string;
+ 
+ use crate::bounds::Bounds;
+@@ -13,6 +14,7 @@
+ pub fn parse_obj(model: &str, material: Material) -> Vec<Object> {
+     let mut vertices = Vec::new();
+     let mut triangles = Vec::new();
++    let mut order = Vec::new();
+ 
+     for line in model.lines() {
+         let mut fields = line.split_whitespace();
+@@ -36,15 +38,96 @@
+                     );
+                     triangle.set_material(material);
+                     triangles.push(Object::from(triangle));
++                    order.push([indices[0], face[0], face[1]]);
+                 }
+             }
+             _ => {}
+         }
+     }
+ 
++    warn_face_order(&vertices, &order, material);
+     triangles
+ }
+ 
++/// O que ha de errado na ordem dos vertices de uma malha.
++#[derive(Debug, PartialEq, Clone, Copy)]
++pub struct FaceOrder {
++    /// Pecas soltas, pelos vertices em comum.
++    pub pieces: usize,
++    /// Pecas viradas do avesso, menos as que estao dentro de outra: o vao de uma garrafa e virado mesmo.
++    pub backwards: usize,
++    /// Arestas em que as duas faces vizinhas discordam.
++    pub crossed: usize,
++}
++
++/// Passo 4 (D-62): o vidro decide se o raio entra ou sai pelo lado da face (D-57), e um `.obj` com as faces ao contrario
++/// refrataria errado, calado. O volume com sinal de cada peca diz para que lado ela olha. Em malha com buraco ele e
++/// indicio, e nao prova: por isso avisa, e nao recusa. Peca quase sem volume, como uma folha, nao tem lado de dentro.
++pub fn face_order(vertices: &[Tuple], faces: &[[usize; 3]]) -> FaceOrder {
++    let mut ids = HashMap::new();
++    let id: Vec<usize> = vertices.iter().map(|v| {
++        let next = ids.len();
++        *ids.entry([v.x, v.y, v.z].map(|n| (n + 0.).to_bits())).or_insert(next)
++    }).collect();
++    let mut parent: Vec<usize> = (0..ids.len()).collect();
++    fn root(parent: &mut [usize], mut i: usize) -> usize {
++        while parent[i] != i {
++            parent[i] = parent[parent[i]];
++            i = parent[i];
++        }
++        i
++    }
++    let mut edges: HashMap<(usize, usize), (usize, usize)> = HashMap::new();
++    for face in faces {
++        let [a, b, c] = face.map(|v| id[v]);
++        for (from, to) in [(a, b), (b, c), (c, a)] {
++            let (from_root, to_root) = (root(&mut parent, from), root(&mut parent, to));
++            parent[from_root] = to_root;
++            let (up, down) = edges.entry((from.min(to), from.max(to))).or_default();
++            *(if from < to { up } else { down }) += 1;
++        }
++    }
++    let crossed = edges.iter().filter(|((a, b), count)| a != b && matches!(count, (2, 0) | (0, 2))).count();
++    let mut pieces: HashMap<usize, Vec<[Tuple; 3]>> = HashMap::new();
++    for face in faces {
++        pieces.entry(root(&mut parent, id[face[0]])).or_default().push(face.map(|v| vertices[v]));
++    }
++    let boxes: Vec<Bounds> = pieces.values().map(|piece| {
++        let mut around = Bounds::empty();
++        piece.iter().flatten().for_each(|p| around.add_point(*p));
++        around
++    }).collect();
++    let holds = |a: &Bounds, b: &Bounds| {
++        let (low, high) = (b.minimum - a.minimum, a.maximum - b.maximum);
++        [low.x, low.y, low.z, high.x, high.y, high.z].iter().all(|gap| *gap > 0.)
++    };
++    let backwards = pieces.values().zip(&boxes).filter(|(piece, around)| {
++        if boxes.iter().any(|other| holds(other, around)) {
++            return false;
++        }
++        let origin = piece[0][0];
++        let middle = piece.iter().flatten().fold(Tuple::vector(0., 0., 0.), |sum, p| sum + (*p - origin)) * (1. / (3 * piece.len()) as f64);
++        let (mut volume, mut area) = (0., 0.);
++        for corner in piece.iter() {
++            let [a, b, c] = corner.map(|p| p - origin - middle);
++            volume += a.dot(b.cross(c)) / 6.;
++            area += (b - a).cross(c - a).length() / 2.;
++        }
++        volume < -1e-3 * area.powf(1.5)
++    }).count();
++    FaceOrder { pieces: pieces.len(), backwards, crossed }
++}
++
++fn warn_face_order(vertices: &[Tuple], faces: &[[usize; 3]], material: Material) {
++    if material.transparency > 0. {
++        let order = face_order(vertices, faces);
++        if order.backwards > 0 || order.crossed > 0 {
++            eprintln!("AVISO malha de vidro com faces ao contrario: {} de {} pecas, {} arestas em desacordo; a refracao pode sair errada",
++                order.backwards, order.pieces, order.crossed);
++        }
++    }
++}
++
+ /// The same triangles as `parse_obj`, smooth: each vertex gets a normal, the one written in
+ /// the file (`vn`, referenced as `v//vn` or `v/vt/vn`) or, without it, the area-weighted mean of
+ /// the faces around the vertex. Shading interpolates the three normals inside each triangle.
+@@ -87,7 +170,13 @@
+             _ => {}
+         }
+     }
+-    let fans = |face: &Vec<(usize, Option<usize>)>| (1..face.len().saturating_sub(1)).map(|i| [face[0], face[i], face[i + 1]]).collect::<Vec<_>>();
++    // Passo 4 (D-62): um transform espelhado inverte a ordem dos vertices, e o lado de dentro viraria o de fora.
++    // So no vidro: no opaco o lado nao importa, e a troca mudaria os ultimos bits.
++    let mirrored = material.transparency > 0. && transform.determinant() < 0.;
++    let fans = |face: &Vec<(usize, Option<usize>)>| (1..face.len().saturating_sub(1))
++        .map(|i| if mirrored { [face[0], face[i + 1], face[i]] } else { [face[0], face[i], face[i + 1]] }).collect::<Vec<_>>();
++    let order: Vec<[usize; 3]> = faces.iter().flat_map(&fans).map(|fan| fan.map(|(v, _)| v)).collect();
++    warn_face_order(&vertices, &order, material);
+     // Each face normal, unnormalized (its length is twice the area), added to its vertices.
+     let mut mean = vec![Tuple::vector(0., 0., 0.); vertices.len()];
+     for face in &faces {
+diff -ruN orig/src/object.rs p4a/src/object.rs
+--- orig/src/object.rs
++++ p4a/src/object.rs
+@@ -67,6 +67,23 @@
+     Triangle(Triangle)
+ }
+ 
++impl Object {
++    /// Se o raio, aqui, entra na malha; fora do triangulo nao quer dizer nada, e e sempre falso.
++    /// Passo 4 (D-57): vale o lado da face, e nao a contagem de faces, porque as malhas tem buracos. `e2 x e1`, com os
++    /// vertices na ordem do OBJ, aponta para dentro. Medido no espaco do proprio triangulo: o transform do grupo nao
++    /// chega a `normal_at` (R5), e um espelho nao troca dentro com fora.
++    pub fn enters(&self, ray: Ray) -> bool {
++        match self {
++            Object::Triangle(face) => ray.to_local(face.transform).direction.dot(face.normal) > 0.,
++            _ => false,
++        }
++    }
++
++    pub fn is_glass(&self) -> bool {
++        self.material().transparency > 0.
++    }
++}
++
+ impl From<Sphere> for Object {
+     fn from(sphere: Sphere) -> Self {
+         Object::Sphere(sphere)
+diff -ruN orig/src/world.rs p4a/src/world.rs
+--- orig/src/world.rs
++++ p4a/src/world.rs
+@@ -52,10 +52,14 @@
+         let cached = self.inverses.len() == self.objects.len();
+         for (i, object) in self.objects.iter().enumerate() {
+             let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+-            object.each_t(ray.set_transform(inverse), &mut |t| hits.push(Hit { t, object }));
++            object.each_t(ray.set_transform(inverse), &mut |t| hits.push(Hit { t, object, body: 0, entering: object.enters(ray) }));
+         }
+-        for group in self.groups.iter() {
++        for (i, group) in self.groups.iter().enumerate() {
++            let start = hits.len();
+             group.collect(ray, &mut hits);
++            // Passo 4 (D-57): o numero da malha. A mesma malha em dois grupos tem triangulos iguais, e sem ele sair de
++            // uma tiraria o raio da outra.
++            hits[start..].iter_mut().for_each(|hit| hit.body = i + 1);
+         }
+         hits.sort_by(|a, b| a.t.partial_cmp(&b.t).unwrap());
+         hits
+diff -ruN orig/tests/glass.rs p4a/tests/glass.rs
+--- orig/tests/glass.rs
++++ p4a/tests/glass.rs
+@@ -0,0 +1,207 @@
++// Passo 4: o vidro que o raio atravessa (R2) e a sombra que ele faz (R3).
++use std::panic::{catch_unwind, AssertUnwindSafe};
++use renderer::{color::Color, cube::Cube, groups::Groups, intersection::{Hit, Intersection, Intersections}, lights::Light};
++use renderer::{materials::Material, matrix::Matrix, obj::{build_bvh, parse_obj}, object::{Intersectable, Object}};
++use renderer::{plane::Plane, ray::Ray, sphere::Sphere, triangle::Triangle, tuple::Tuple, world::World};
++
++/// Cubo de lado 2, com as faces na ordem do OBJ: vistas de fora, no sentido contrario ao relogio.
++const CUBE: &str = "v -1 -1 -1\nv 1 -1 -1\nv 1 1 -1\nv -1 1 -1\nv -1 -1 1\nv 1 -1 1\nv 1 1 1\nv -1 1 1\n\
++    f 1 4 3 2\nf 5 6 7 8\nf 1 2 6 5\nf 4 8 7 3\nf 1 5 8 4\nf 2 3 7 6\n";
++
++fn p(x: f64, y: f64, z: f64) -> Tuple { Tuple::point(x, y, z) }
++fn v(x: f64, y: f64, z: f64) -> Tuple { Tuple::vector(x, y, z) }
++fn shift(x: f64, y: f64, z: f64) -> Matrix<4> { Matrix::translation(v(x, y, z)) }
++fn scale(x: f64, y: f64, z: f64) -> Matrix<4> { Matrix::scaling(v(x, y, z)) }
++fn lamp(x: f64, y: f64, z: f64) -> Light { Light::point_light(p(x, y, z), Color::white()) }
++fn placed(mut object: Object, material: Material, transform: Matrix<4>) -> Object {
++    object.set_material(material);
++    object.set_transform(transform);
++    object
++}
++fn at(mut group: Groups, transform: Matrix<4>) -> Groups { group.transform = transform; group }
++fn world(objects: Vec<Object>, groups: Vec<Groups>, light: Light) -> World {
++    let mut world = World::new(objects, vec![light]);
++    world.groups = groups;
++    world
++}
++fn glass(index: f64, transparency: f64) -> Material {
++    let mut material = Material::glass();
++    material.diffuse = 0.3;
++    material.reflective = 0.4;
++    material.transparency = transparency;
++    material.reflactive_index = index;
++    material
++}
++/// Chao colorido: a cor diz em que lugar cada raio foi parar.
++fn floor() -> Object {
++    let mut material = Material::phong();
++    material.pattern = Some(renderer::patterns::DefaultPattern::default().into());
++    placed(Plane::default().into(), material, shift(0., -3., 0.))
++}
++fn close(a: Color, b: Color) -> bool {
++    [a.red - b.red, a.green - b.green, a.blue - b.blue].iter().all(|d| d.abs() < 1e-6)
++}
++/// A cor de 900 raios, vindos de dois lados.
++fn colors(world: &World) -> Vec<Color> {
++    (0..900).map(|i| {
++        let (a, b) = ((i % 30) as f64 * 0.13 - 1.87, (i / 30) as f64 * 0.13 - 1.91);
++        let eye = if i % 2 == 0 { p(0.3, 2.1, -7.) } else { p(5.2, 3.3, 4.1) };
++        world.color_at(Ray::new(eye, (p(a, b, b * 0.31) - eye).normalize()), 5)
++    }).collect()
++}
++fn same_colors(name: &str, mesh: World, shape: World) {
++    let wrong = colors(&mesh).into_iter().zip(colors(&shape)).filter(|(a, b)| !close(*a, *b)).count();
++    assert_eq!(wrong, 0, "{name}: raios com cor diferente");
++}
++
++#[test]
++fn a_glass_cube_made_of_triangles_looks_like_the_cube() {
++    let light = lamp(-6., 9., -5.);
++    let clear = glass(1.5, 0.9);
++    let cube = |material: Material, transform: Matrix<4>| placed(Cube::default().into(), material, transform);
++    let mesh = |material: Material| build_bvh(parse_obj(CUBE, material));
++    let none = Matrix::identity();
++    let moved = shift(0.2, 0.1, 0.3) * scale(1.2, 0.7, 0.9);
++    same_colors("sem transform", world(vec![floor()], vec![mesh(clear)], light), world(vec![floor(), cube(clear, none)], vec![], light));
++    same_colors("grupo com transform", world(vec![floor()], vec![at(mesh(clear), moved)], light), world(vec![floor(), cube(clear, moved)], vec![], light));
++    let mirror = scale(-1., 1., 1.);
++    same_colors("grupo espelhado", world(vec![floor()], vec![at(mesh(clear), mirror)], light), world(vec![floor(), cube(clear, mirror)], vec![], light));
++    let loose: Vec<Object> = [floor()].into_iter().chain(parse_obj(CUBE, clear)).collect();
++    same_colors("triangulos soltos", world(loose, vec![], light), world(vec![floor(), cube(clear, none)], vec![], light));
++    // Cada triangulo girado meia volta, ou espelhado: o raio do grupo nao serve para saber o lado da face.
++    for turn in [scale(-1., 1., -1.), scale(-1., 1., 1.)] {
++        let turned = parse_obj(CUBE, clear).into_iter().map(|face| placed(face, clear, turn)).collect::<Vec<_>>();
++        same_colors("triangulo com transform proprio", world(vec![floor()], vec![Groups::from(turned)], light), world(vec![floor(), cube(clear, turn)], vec![], light));
++    }
++}
++
++#[test]
++fn two_glass_meshes_are_two_bodies() {
++    let light = lamp(-6., 9., -5.);
++    let cube = |index: f64, transform: Matrix<4>| placed(Cube::default().into(), glass(index, 0.9), transform);
++    let mesh = |index: f64, transform: Matrix<4>| at(build_bvh(parse_obj(CUBE, glass(index, 0.9))), transform);
++    let small = scale(0.5, 0.4, 0.6);
++    let beside = shift(0.9, 0.3, 0.2);
++    for (name, index, other) in [("uma dentro da outra", 1.5, small), ("outro vidro dentro", 2., small), ("cruzadas", 1.5, beside), ("cruzadas, outro vidro", 2., beside)] {
++        same_colors(name, world(vec![floor()], vec![mesh(1.5, Matrix::identity()), mesh(index, other)], light),
++            world(vec![floor(), cube(1.5, Matrix::identity()), cube(index, other)], vec![], light));
++    }
++    // Tres cruzadas: sair da primeira nao pode tirar da conta a terceira, que e do mesmo vidro.
++    let (second, third) = (shift(0.5, 0.2, 0.3), shift(0.9, 0.4, 0.7));
++    same_colors("tres cruzadas", world(vec![floor()], vec![mesh(1.5, Matrix::identity()), mesh(2., second), mesh(1.5, third)], light),
++        world(vec![floor(), cube(1.5, Matrix::identity()), cube(2., second), cube(1.5, third)], vec![], light));
++}
++
++#[test]
++fn the_side_of_the_face_says_if_the_ray_enters_or_leaves() {
++    let face = |z: f64, index: f64| placed(Triangle::new(p(-5., -5., z), p(5., -5., z), p(0., 5., z)).into(), glass(index, 1.), Matrix::identity());
++    let (a, b, c) = (face(1., 1.5), face(2., 1.5), face(3., 2.));
++    let ray = Ray::new(p(0., 0., 0.), v(0., 0., 1.));
++    let hit = |t: f64, object, body, entering| Hit { t, object, body, entering };
++    let indexes = |hits: &[Hit], i: usize| { let comps = hits[i].prepare_computations(ray, hits); (comps.n1, comps.n2) };
++    let closed = [hit(1., &a, 1, true), hit(2., &b, 1, false)];
++    assert_eq!([indexes(&closed, 0), indexes(&closed, 1)], [(1., 1.5), (1.5, 1.)], "malha fechada");
++    // Copo sem tampa: o raio entra pela boca e sai pela parede.
++    assert_eq!(indexes(&[hit(2., &b, 1, false)], 0), (1.5, 1.), "sai por uma face, entrou por um buraco");
++    let twice = [hit(1., &a, 1, true), hit(2., &b, 1, true), hit(3., &a, 1, false), hit(4., &b, 1, false)];
++    assert_eq!([indexes(&twice, 1), indexes(&twice, 2), indexes(&twice, 3)], [(1.5, 1.5), (1.5, 1.5), (1.5, 1.)], "dois solidos cruzados na mesma malha");
++    // Dois vidros no mesmo grupo: o que os separa e o material.
++    let mixed = [hit(1., &a, 1, true), hit(2., &c, 1, true), hit(3., &b, 1, false), hit(4., &c, 1, false)];
++    assert_eq!([indexes(&mixed, 2), indexes(&mixed, 3)], [(2., 2.), (2., 1.)], "dois vidros no mesmo grupo");
++    // Duas bolas de mesmo valor, em dois subgrupos: sao dois corpos.
++    let (x, y): (Object, Object) = (placed(Sphere::default().into(), glass(1.5, 1.), Matrix::identity()), placed(Sphere::default().into(), glass(1.5, 1.), Matrix::identity()));
++    let equal = [hit(1., &x, 1, false), hit(2., &y, 1, false), hit(3., &x, 1, false), hit(4., &y, 1, false)];
++    assert_eq!([0, 1, 2, 3].map(|i| indexes(&equal, i)), [(1., 1.5), (1.5, 1.5), (1.5, 1.5), (1.5, 1.)], "duas formas iguais");
++    // A mesma malha em dois grupos: o triangulo e igual, o corpo nao.
++    let copies = [hit(1., &a, 1, true), hit(1., &a, 2, true), hit(3., &a, 1, false), hit(4., &c, 3, true)];
++    assert_eq!([indexes(&copies, 1), indexes(&copies, 2), indexes(&copies, 3)], [(1.5, 1.5), (1.5, 1.5), (1.5, 2.)], "a mesma malha duas vezes");
++}
++
++#[test]
++fn the_old_path_refuses_a_glass_mesh() {
++    let face = parse_obj(CUBE, glass(1.5, 1.))[0];
++    let ray = Ray::new(p(0., 0., -5.), v(0., 0., 1.));
++    let ask = |material: Material| catch_unwind(AssertUnwindSafe(|| {
++        let hit = Intersection::new(4., placed(face, material, Matrix::identity()));
++        hit.prepare_computations(ray, &Intersections::new(vec![hit]))
++    }));
++    assert!(ask(glass(1.5, 1.)).is_err(), "malha de vidro");
++    assert!(ask(Material::phong()).is_ok(), "malha opaca");
++}
++
++#[test]
++fn a_mirrored_model_keeps_its_inside() {
++    let file = std::env::temp_dir().join(format!("espelho-{}.obj", std::process::id()));
++    std::fs::write(&file, CUBE).unwrap();
++    let mirror = shift(0.1, 0., 0.) * scale(-1.1, 0.9, 1.);
++    // Aqui o que importa e dentro ou fora, e nao a normal suave: os indices dos dois lados de cada acerto.
++    let mesh = renderer::obj::load_bvh_smooth(file.to_str().unwrap(), glass(1.5, 1.), mirror);
++    std::fs::remove_file(&file).unwrap();
++    fn faces(group: &Groups) -> Vec<Object> { group.children.iter().copied().chain(group.subgroups.iter().flat_map(faces)).collect() }
++    let ray = Ray::new(p(0.2, 0.1, -5.), v(0., 0., 1.));
++    let mut sides: Vec<(f64, bool)> = vec![];
++    for face in faces(&mesh) { face.intersect_t(ray, &mut |t| sides.push((t, face.enters(ray)))); }
++    sides.sort_by(|a, b| a.partial_cmp(b).unwrap());
++    assert_eq!(sides, [(4., true), (6., false)]);
++}
++
++#[test]
++fn the_order_of_the_faces_is_checked_when_the_model_is_read() {
++    use renderer::obj::{face_order, FaceOrder};
++    let read = |text: &str| {
++        let (mut vertices, mut faces) = (vec![], vec![]);
++        for line in text.lines() {
++            let fields: Vec<&str> = line.split_whitespace().collect();
++            match fields.first() {
++                Some(&"v") => { let n: Vec<f64> = fields[1..4].iter().map(|n| n.parse().unwrap()).collect(); vertices.push(p(n[0], n[1], n[2])) }
++                Some(&"f") => { let n: Vec<usize> = fields[1..].iter().map(|n| n.split('/').next().unwrap().parse::<usize>().unwrap() - 1).collect();
++                    for i in 1..n.len() - 1 { faces.push([n[0], n[i], n[i + 1]]) } }
++                _ => {}
++            }
++        }
++        (vertices, faces)
++    };
++    let order = |pieces, backwards, crossed| FaceOrder { pieces, backwards, crossed };
++    let flip = |faces: &[[usize; 3]]| faces.iter().map(|[a, b, c]| [*a, *c, *b]).collect::<Vec<_>>();
++    let (vertices, faces) = read(CUBE);
++    assert_eq!(face_order(&vertices, &faces), order(1, 0, 0), "cubo certo");
++    assert_eq!(face_order(&vertices, &flip(&faces)), order(1, 1, 0), "cubo ao contrario");
++    assert_eq!(face_order(&vertices, &faces[2..]), order(1, 0, 0), "cubo sem um lado");
++    assert_eq!(face_order(&vertices, &flip(&faces[2..])), order(1, 1, 0), "cubo sem um lado, ao contrario");
++    let mut one = faces.clone();
++    one[0].swap(1, 2);
++    assert_eq!(face_order(&vertices, &one), order(1, 0, 3), "uma face virada");
++    assert_eq!(face_order(&vertices, &faces[..2]), order(1, 0, 0), "folha: nao tem lado de dentro");
++    assert_eq!(face_order(&vertices, &flip(&faces[..2])), order(1, 0, 0), "folha virada");
++    // Garrafa: a casca de dentro, virada para o vao, e o certo. Virada inteira, a de fora denuncia.
++    let hollow: Vec<Tuple> = vertices.iter().copied().chain(vertices.iter().map(|q| p(q.x * 0.8, q.y * 0.8, q.z * 0.8))).collect();
++    let both: Vec<[usize; 3]> = faces.iter().copied().chain(flip(&faces).iter().map(|f| f.map(|i| i + 8))).collect();
++    assert_eq!(face_order(&hollow, &both), order(2, 0, 0), "garrafa");
++    assert_eq!(face_order(&hollow, &flip(&both)), order(2, 1, 0), "garrafa ao contrario");
++    // Os modelos do repositorio tem buracos; as pecas sao as soltas: corpo, bico e tampa, no bule.
++    for (file, pieces) in [("teapot.obj", 3), ("suzanne.obj", 1), ("suzanne-suave.obj", 3)] {
++        let (vertices, faces) = read(&std::fs::read_to_string(file).unwrap());
++        assert_eq!(face_order(&vertices, &faces), order(pieces, 0, 0), "{file}");
++        assert!(face_order(&vertices, &flip(&faces)).backwards > 0, "{file}, ao contrario");
++    }
++}
++
++#[test]
++fn a_backwards_glass_model_warns_when_it_is_read() {
++    use renderer::obj::parse_obj_smooth;
++    // O aviso sai no stderr: o teste chama a si mesmo, uma vez para cada modelo.
++    let text = |kind: &str| if kind.contains("virado") {
++        CUBE.lines().map(|l| if l.starts_with('f') { let f: Vec<&str> = l.split(' ').collect(); format!("f {} {} {} {}\n", f[4], f[3], f[2], f[1]) } else { format!("{l}\n") }).collect()
++    } else { CUBE.to_string() };
++    if let Ok(kind) = std::env::var("MODELO_DO_AVISO") {
++        let material = if kind.contains("opaco") { Material::phong() } else { glass(1.5, 1.) };
++        if kind.contains("suave") { parse_obj_smooth(&text(&kind), material, Matrix::identity()); } else { parse_obj(&text(&kind), material); }
++        return;
++    }
++    for (kind, warns) in [("virado", true), ("virado suave", true), ("certo", false), ("certo suave", false), ("virado opaco", false), ("virado opaco suave", false)] {
++        let child = std::process::Command::new(std::env::current_exe().unwrap())
++            .args(["--exact", "a_backwards_glass_model_warns_when_it_is_read", "--nocapture"]).env("MODELO_DO_AVISO", kind).output().unwrap();
++        assert!(child.status.success(), "{kind}");
++        assert_eq!(String::from_utf8_lossy(&child.stderr).contains("AVISO malha de vidro com faces ao contrario"), warns, "{kind}");
++    }
++}
+diff -ruN orig/tests/speed_guard.rs p4a/tests/speed_guard.rs
+--- orig/tests/speed_guard.rs
++++ p4a/tests/speed_guard.rs
+@@ -667,7 +667,7 @@
+     let eye = ray([0., 0., 0.], [0., 0., 1.]);
+     // Cada linha: t, objeto, e os indices antes e depois daquela superficie. O ar e 1.
+     let verify = |name: &str, list: [(f64, &Object, f64, f64); 4]| {
+-        let hits: Vec<Hit> = list.iter().map(|&(t, object, ..)| Hit { t, object }).collect();
++        let hits: Vec<Hit> = list.iter().map(|&(t, object, ..)| Hit { t, object, body: 0, entering: false }).collect();
+         let copies = Intersections { data: list.iter().map(|&(t, object, ..)| Intersection::new(t, *object)).collect() };
+         for (i, &(.., n1, n2)) in list.iter().enumerate() {
+             let comps = hits[i].prepare_computations(eye, &hits);

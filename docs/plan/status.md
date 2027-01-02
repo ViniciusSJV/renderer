@@ -3,15 +3,15 @@
 **Atualizado em:** 2027-01-02. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 4, sombra do vidro: medir e escrever a spec, em sessão nova. **Não começa sem a pessoa autorizar.**
+1. Passo 4, [sombra do vidro](spec-04-glass-shadow.md): spec validada em 2027-01-02. O próximo trabalho é a **P1**, que corrige a R2, **só com a autorização da pessoa.**
 
 ## Em andamento
-Nenhuma parada de código. O passo 3 foi todo validado, e **só fecha com o CI verde do commit da P9:** conferir com `ci-green.js` e anotar o run na tabela abaixo.
+Nenhuma parada de código. O passo 4 está documentado: [estudo](../reports/documentation-04/stop-1.md) e [spec](../reports/documentation-04/stop-2.md).
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
 |---|---|---|---|
-| 3. [Performance](spec-03-speed.md) | P9 em 2027-01-02 | `387e27a` ao commit da P9; código até a P8, `425e122`; CI do commit da P9: **a anotar** | [medição](../reports/documentation-03/stop-1.md), [spec](../reports/documentation-03/stop-2.md), [P1](../reports/step-03/stop-1.md), [P2](../reports/step-03/stop-2.md), [P3 e P4](../reports/step-03/stop-3.md), [P5a](../reports/step-03/stop-4.md), [P5b](../reports/step-03/stop-5.md), [D-46](../reports/step-03/stop-6.md), [P6](../reports/step-03/stop-7.md), [D-49](../reports/step-03/stop-8.md), [P7 e P8](../reports/step-03/stop-9.md), [D-51](../reports/step-03/stop-10.md), [P9](../reports/step-03/stop-11.md) |
+| 3. [Performance](spec-03-speed.md) | 2027-01-02 | `387e27a` a `02a3d0b`; código até a P8, `425e122`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/53247311553) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-03/stop-1.md), [spec](../reports/documentation-03/stop-2.md), [P1](../reports/step-03/stop-1.md), [P2](../reports/step-03/stop-2.md), [P3 e P4](../reports/step-03/stop-3.md), [P5a](../reports/step-03/stop-4.md), [P5b](../reports/step-03/stop-5.md), [D-46](../reports/step-03/stop-6.md), [P6](../reports/step-03/stop-7.md), [D-49](../reports/step-03/stop-8.md), [P7 e P8](../reports/step-03/stop-9.md), [D-51](../reports/step-03/stop-10.md), [P9](../reports/step-03/stop-11.md) |
 | 2. [Câmera](spec-02-camera.md) | 2026-12-31 | `37b561d` a `e2309d3`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52895935407) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-02/stop-1.md), [spec](../reports/documentation-02/stop-2.md), [P1](../reports/step-02/stop-1.md), [P2](../reports/step-02/stop-2.md), [P3](../reports/step-02/stop-3.md) |
 | 1. [CI, referências e portão](spec-01-gate.md) | 2026-12-30 | `26dff0b` a `7c84b7f`; [CI verde](https://github.com/ViniciusSJV/renderer/actions/runs/52884185894) nos 6 jobs, em Linux e Windows | [medição](../reports/documentation-01/stop-1.md), [spec](../reports/documentation-01/stop-2.md), [P1](../reports/step-01/stop-1.md), [P2](../reports/step-01/stop-2.md), [P3](../reports/step-01/stop-3.md), [P4](../reports/step-01/stop-4.md) |
 | Preparação, P2 (base) | 2026-12-29 | `49b18d0`, com push; não havia CI | [base](../reports/step-00/stop-2.md) |
@@ -38,10 +38,11 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 - Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:196-198`, `:218-220`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
 - Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 do passo 1 (D-15). `src/color.rs:26`
 
-**Pergunta obrigatória da spec do passo 5 (D-47, a pessoa, 2027-01-01)**
-- **Fechar os campos de `Groups`, para ninguém mudar a malha sem remontar?** Hoje eles são públicos, e mudar a malha depois de montada pode apagar uma sombra ou calar um NaN. Os casos estão na spec do passo 3, "Limites que ficam". Fechar muda a API e testes antigos. `src/groups.rs:19-31`
+**Perguntas obrigatórias da spec do passo 5**
+- **(D-56, a pessoa, 2027-01-02) Com a R5 corrigida, a parede de dentro do vidro em grupo deslocado, girado ou com escala fica certa em todas as formas?** E a borda que se vê no vidro, que usa a mesma normal? Até lá, forma que não é triângulo, em grupo com transform, pode acender ou apagar a parede errada. `src/object.rs:46-57`
+- **(D-47, a pessoa, 2027-01-01) Fechar os campos de `Groups`, para ninguém mudar a malha sem remontar?** Hoje eles são públicos, e mudar a malha depois de montada pode apagar uma sombra ou calar um NaN. Os casos estão na spec do passo 3, "Limites que ficam". Fechar muda a API e testes antigos. `src/groups.rs:19-31`
 
-**Onze erros que ainda passam pelos 262 testes (D-54, a pessoa, 2027-01-02).** Plantados na P9, um por cópia; o código não tem nenhum. O que se sabe de cada um está no [relatório](../reports/step-03/stop-11.md), seção 9. A spec do passo indicado diz o que fazer com eles.
+**Onze erros que ainda passam pelos 262 testes (D-54, a pessoa, 2027-01-02).** Plantados na P9, um por cópia; o código não tem nenhum. O que se sabe de cada um está no [relatório](../reports/step-03/stop-11.md), seção 9. A spec do passo indicado diz o que fazer com eles. **Na [spec do passo 4](spec-04-glass-shadow.md),** o `t > 1e-7` e as duas folgas ganham teste, e os outros cinco ficam como limite (D-61).
 
 | Erro | Onde | Passo |
 |---|---|---|
