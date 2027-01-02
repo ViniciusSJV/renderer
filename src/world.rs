@@ -118,12 +118,18 @@ impl World {
         let direction = shadow_vector.normalize();
 
         let shadow_ray  = Ray::new(point, direction);
-        if let Some(hit) = self.trace(shadow_ray).iter().find(|hit| hit.t > 0.) {
-            if hit.t < distance {
+        // Passo 3 (D-34): sombra e sim ou nao, entao basta um acerto entre o ponto e a luz, em qualquer ordem.
+        // Passo 3 (D-36): isto supoe que todo objeto tapa a luz por inteiro; se o vidro deixar passar, a regra muda.
+        let cached = self.inverses.len() == self.objects.len();
+        for (i, object) in self.objects.iter().enumerate() {
+            let inverse = if cached { self.inverses[i] } else { object.transform().inverse() };
+            let mut found = false;
+            object.each_t(shadow_ray.set_transform(inverse), &mut |t| found |= Hit::blocks(t, distance, found));
+            if found {
                 return true;
             }
         }
-        false
+        self.groups.iter().any(|group| group.any(shadow_ray, distance))
     }
 
     pub fn color_at(&self, ray: Ray, remaining: u8) -> Color {

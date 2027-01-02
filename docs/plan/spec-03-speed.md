@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -29,6 +29,9 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-44:** cada forma reserva na lista só os lugares que usa; quatro testes de `each_t` e do objeto do acerto, na P5a.
 - **D-45:** a P5a pode piorar cerca de 5% na `librarian_measure`; a P5b responde pelas duas.
 - **D-46:** os testes que faltam, A1 a A4, R7, R8 e R9, num commit só deles, antes da P6.
+- **D-47:** malha mudada depois de montada é limite aceito; coordenada acima de 10 perde parte do ganho.
+- **D-48:** transform sem inversa pode deixar de quebrar na sombra.
+- **D-49:** os testes da sombra que faltam, num commit só deles, antes da P7.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -72,6 +75,8 @@ As seis formas e `src/object.rs`. O render só passa por `each_t` dentro de `loc
 - Basta um acerto válido entre o ponto e a luz, em qualquer ordem.
 - `t` NaN antes de um acerto válido quebra, com a mensagem `t NaN no raio de sombra`.
 - **Caixa inteira depois da luz ou atrás do ponto é pulada, com folga de `1e-6 * (1 + distância)`, só quando a malha é de triângulos com números válidos.** Isso é conferido uma vez, quando a malha é montada. Nas outras, vale só o teste de caixa de hoje.
+- **O que a conferência exige, na P6 feita (D-47):** só triângulos; coordenadas até 10; triângulos e subgrupos sem transform próprio; lados que batem com os vértices. No raio, o grupo não pode estar reduzido a menos de um centésimo. `src/groups.rs`
+- **Malha com coordenada acima de 10 perde parte do ganho, sem mudar a resposta:** a caixa não é pulada pela distância, mas a sombra ainda para no primeiro acerto. As malhas do repositório vão até 4,96.
 
 **Por que a conferência das malhas fica (D-34):** sem ela, pular a caixa
 1. calaria um vértice NaN, porque a caixa pode ficar no lugar errado;
@@ -92,7 +97,11 @@ Vale também para quem compila os programas do Librarian num commit que tenha is
 
 ## O que não muda
 - As 12 imagens, as referências e `tools/ruler-baseline.json`, salvo a impressão das fontes no fechamento, se a pessoa autorizar.
-- O resultado das funções públicas de hoje, com **duas exceções**: a de `t` NaN na sombra (D-34), na tabela abaixo; e a de NaN ou infinito no raio, desde a P3 (D-42), em "Limites que ficam".
+- O resultado das funções públicas de hoje, com **três exceções**:
+  1. `t` NaN na sombra (D-34), na tabela abaixo;
+  2. NaN ou infinito no raio, desde a P3 (D-42), em "Limites que ficam";
+  3. transform sem inversa, desde a P6 (D-48): o objeto quebrava o programa no raio de sombra; agora não quebra se outro, visto antes, já tapa a luz. A resposta é "sombra". Com a luz livre, continua quebrando.
+- **Malha mudada depois de montada** pode mudar de resposta (D-47): os casos estão em "Limites que ficam".
 - `caps/`, `README.md`, imagens da raiz, `.obj`, `Cargo.lock`, `.github/`, `tools/`.
 - **Congelados:** `ai/`, `librarian.json`, `src/bin/librarian_measure*.rs`, `src/count.rs`, as três regras do `.gitattributes`, `src/scene.rs`, `.idea/`, `renderer.iml`. Os `count!()` só mudam como na D-30.
 
@@ -184,7 +193,7 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 5 | Triângulo suave e `load_bvh_smooth` | a normal nos vértices e no meio de um lado, e com transform | P1 |
 | 6 | `t` NaN sem nada tapando a luz | quebra: esfera, plano, malha com transform NaN, vértice NaN, e vértice NaN numa caixa depois da luz | P1 |
 | 7 | Plano em grupo (R6) | faz sombra mesmo cortado antes da caixa dele | P1 |
-| 8 | `t` NaN sozinho no caminho da luz | quebra: plano e triângulo | P6 |
+| 8 | `t` NaN sozinho no caminho da luz | quebra: plano e triângulo; e os NaN que pular a caixa calaria: malha gigante, lado do triângulo, `w` infinito, escala extrema e subgrupo posto depois | P6 |
 | 9 | `t` NaN atrás de quem tapa a luz | sombra: objeto solto, malha, e na mesma malha | P6 |
 | 10 | Imagem de tamanho estranho | cada pixel pintado, em 6 tamanhos, de 1x1 a 17x3; largura ou altura 0 não quebra o `render` | P1 (D-37); o zero, P2 (D-39) |
 | 11 | Quase identidade | deslocamento de 0,000004 e inclinação não são ignorados; a normal sai com comprimento 1 | P1 (D-37) |
@@ -241,7 +250,19 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 ## Limites que ficam
 - **A sombra que para no primeiro acerto supõe que todo objeto tapa a luz por inteiro** (D-36). Se o vidro deixar passar luz, no passo 4, essa regra muda, e o tempo final é medido de novo.
 - **Cubo ampliado cerca de 58 mil vezes ou mais, e esfera na escala 1e200, podem gerar `t` NaN** com números válidos. `src/cube.rs:33` "Para acompanhar", sem passo.
-- **Transform mudado depois de `World::new` continua ignorado** (D-31). A conferência da malha também é feita uma vez: trocar os triângulos de um grupo depois de montado não a refaz.
+- **Transform mudado depois de `World::new` continua ignorado** (D-31).
+- **Malha mudada depois de montada pode perder a sombra, ou calar um NaN** (D-47). A conferência é feita uma vez. Plano ou NaN posto direto no grupo é percebido, e a resposta é a da P5b. **Não são percebidos,** com a malha toda depois da luz ou atrás do ponto:
+
+  | O que muda depois | Antes da P6 | Desde a P6 |
+  |---|---|---|
+  | vértices trocados por NaN | quebra | sem sombra, calado |
+  | triângulo trocado ou movido para antes da luz | sombra | sem sombra |
+  | entra um plano num grupo de dentro | sombra | sem sombra |
+  | entra um NaN num grupo de dentro | quebra | sem sombra, calado |
+  | `local_bounds` mudado à mão | sombra | sem sombra |
+  | filho trocado, e só o grupo de fora remontado | sombra; com NaN, quebra | sem sombra, calado |
+
+  **O jeito certo:** montar de novo o grupo mexido e todos os que o contêm, de dentro para fora. Nenhum programa do repositório muda a malha depois de montada.
 - **`t` NaN fora da sombra** continua quebrando na ordenação (D-31).
 - **NaN ou infinito no raio, com transform identidade, pode deixar de quebrar** (D-42, desde a P3). Antes, multiplicar pela identidade espalhava o número estragado pelas quatro componentes; agora ele fica só na dele. Dois casos medidos:
   - **luz no infinito e malha de triângulos:** quebrava; agora o render termina com cor NaN. **Quem avisa** é a gravação da imagem, `to_png` e `to_ppm`, em `src/canvas.rs:96-106`: `AVISO cor invalida: N pixels`. Por isso avisam `cap1`, `cap4` a `cap7`, `cap9` a `cap15`, `cena_video`, `librarian_measure` e `librarian_measure_mesh`; na régua, o aviso vira `quebrou`. **Não avisam** `bench_render` e `bench_external_render`, que pintam e não gravam, `cap3`, que não pinta, e quem chama `render` ou `color_at` e lê a cor direto;
@@ -275,6 +296,9 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-44 | P5a; "Casos perigosos e testes" | casos 23 a 26 |
 | D-45 | "Previsão do ganho"; "Critério de pronto" | rodízio da P5b contra a P4 |
 | D-46 | "Casos perigosos e testes"; "Commits" | casos 27 a 33 |
+| D-47 | P6; "O que não muda"; "Limites que ficam" | `status.md`, pergunta do passo 5; caso 8 |
+| D-48 | "O que não muda" | a caça da P6 |
+| D-49 | "Casos perigosos e testes"; "Commits" | os testes da sombra, depois da P6 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**

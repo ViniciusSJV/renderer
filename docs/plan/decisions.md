@@ -50,5 +50,8 @@
 | D-44 | Na P5a, cada forma reserva na lista só os lugares que usa, numa tentativa só; os testes do `each_t` entram na P5a | 2027-01-01 | vale; os 5% que sobraram, na D-45 | [step-03](decisions/step-03.md#d-44) |
 | D-45 | A P5a pode piorar cerca de 5% na `librarian_measure`, só nesta parada; se a P5b não ganhar 48% contra a P4, parar, e a P5a volta para decisão junto | 2027-01-01 | vale; exceção à D-35; a P5b deu 49,3% | [step-03](decisions/step-03.md#d-45) |
 | D-46 | Os testes que faltam, A1 a A4, R7, R8 e R9, num commit só deles, antes da P6, em sessão nova | 2027-01-01 | vale; muda a contagem da D-44 | [step-03](decisions/step-03.md#d-46) |
+| D-47 | Malha mudada depois de montada pode perder a sombra ou calar um NaN: limite aceito; fechar os campos de `Groups` é pergunta obrigatória do passo 5 | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-47) |
+| D-48 | Transform sem inversa não quebra mais no raio de sombra se outro objeto já tapa a luz: terceira exceção | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-48) |
+| D-49 | Os testes que faltam na sombra, oito erros, num commit só deles, antes da P7 | 2027-01-01 | vale; muda a contagem da D-46 | [step-03](decisions/step-03.md#d-49) |
 
 O próximo número livre está em [inbox.md](inbox.md).

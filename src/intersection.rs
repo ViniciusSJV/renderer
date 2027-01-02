@@ -114,6 +114,14 @@ pub struct Hit<'a> {
 }
 
 impl<'a> Hit<'a> {
+    /// Se este `t` tapa a luz, que esta em `limit`. `already` diz se a mesma forma ja entregou um `t` que tapa.
+    /// Passo 3 (D-34): NaN antes de um acerto valido quebra, e nunca vira "sem sombra" calado. Depois de um
+    /// acerto valido ele nao muda a resposta: o ponto ja esta na sombra.
+    pub fn blocks(t: f64, limit: f64, already: bool) -> bool {
+        assert!(already || !t.is_nan(), "t NaN no raio de sombra");
+        t > 0. && t < limit
+    }
+
     /// Passo 3 (D-27): `t` e objeto, como em `Intersection`. So o `t` confundiria dois vidros encostados.
     fn same(&self, other: &Hit) -> bool {
         self.t == other.t && self.object == other.object

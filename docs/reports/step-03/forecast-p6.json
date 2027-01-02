@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P6, sobre os testes da D-46 (1c8b17a). Escrita antes de mudar src/ e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "antes": 252, "depois": 254, "falham": 0, "novos": ["a_nan_t_alone_in_the_way_of_the_light_breaks_the_program", "a_nan_t_behind_an_object_that_blocks_the_light_is_shadow"] },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": { "inversas": 25276, "grupos (intersect + collect + any)": 236693, "caixas": 236693, "objetos_em_grupo (intersect + intersect_t)": 127230, "triangulos": 127230, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_contra_P5b": { "cena_video 1920x1080": "-21%, piso -17%", "librarian_measure 3840x2160": "-13%, piso -10%" },
+    "rodizio": "ABC BCA CAB ACB CBA BAC; A = P5b, B = P5b de novo, C = P6; uma medida jogada fora antes de cada cena"
+  },
+  "sombra_contra_o_caminho_antigo": {
+    "sem NaN no raio": "0 diferencas",
+    "com NaN no raio": "muda so como na tabela da spec: NaN sozinho quebra; acerto valido antes do NaN da sombra; 0 caladas",
+    "quebra que nao e de NaN (transform sem inversa)": "objeto que o raio nao chega a visitar deixa de quebrar; a spec nao fala disso"
+  },
+  "erros_plantados": {
+    "testes pegam": ["transform do subgrupo ignorado", "filhos ignorados se ha subgrupos", "grupos sem sombra", "malha depois da luz faz sombra", "sombra cortada pela metade", "plano em grupo com a caixa pulada", "NaN calado"],
+    "so a caca pega": ["luz exatamente na malha: < vira <=", "ponto exatamente na malha: > vira >=", "caixa pulada sem folga", "NaN contado como atras, na conta da P4"]
+  }
+}

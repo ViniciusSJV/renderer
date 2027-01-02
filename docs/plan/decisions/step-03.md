@@ -159,3 +159,27 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Contagem:** muda a da D-44, 245 e 247. O número novo sai na sessão dos testes.
 - **Recusadas:** pôr os testes no commit da P5b; ficar sem eles e rodar o comparador em cada parada.
 - **Onde entra:** spec do passo 3: "Casos perigosos e testes", "Commits"; `status.md`; `handoff.md`.
+
+## D-47
+**A malha mudada depois de montada pode perder a sombra, ou calar um NaN: limite aceito, com todos os casos escritos na spec (a pessoa, 2027-01-01; achado do agente e do revisor da P6, recomendação do agente).**
+- **O que é:** a P6 confere a malha uma vez, ao montar, e depois pula a caixa dela pela distância. Quem muda a malha sem remontar engana a conferência. Os casos estão na seção 8 do [relatório da P6](../../reports/step-03/stop-7.md).
+- **Por quê (do agente):** ver a mudança pediria percorrer a malha a cada raio, e nenhum programa do repositório muda uma malha depois de montada.
+- **O jeito certo de mudar:** montar de novo o grupo mexido e todos os que o contêm, de dentro para fora.
+- **Junto, a conferência mais estreita da P6:** malha com coordenada acima de 10 perde parte do ganho, sem mudar a resposta. Com o limite em 10 mil, um triângulo de milhares de unidades perdia a sombra que a P5b dava.
+- **Recusada agora:** fechar os campos de `Groups`, porque muda a API e testes antigos. **Volta como pergunta obrigatória da spec do passo 5** (a pessoa).
+- **Onde entra:** spec do passo 3: P6, "O que não muda", "Limites que ficam"; `status.md`, "Para acompanhar"; `src/groups.rs`, comentários de `trusted_parts` e de `TRUSTED_SIZE`.
+
+## D-48
+**Objeto com transform sem inversa deixa de quebrar no raio de sombra quando outro objeto já tapa a luz: terceira exceção ao "nada muda" (a pessoa, 2027-01-01; achado na caça da P6, recomendação do agente).**
+- **Por quê (do agente):** é a lógica da D-34. Se algo já tapa a luz, o ponto está na sombra, e o objeto seguinte nem é visitado. Com a luz livre, continua quebrando.
+- **Números:** 74649 e 75119 raios, em cerca de 15,4 milhões por semente.
+- **Recusada:** visitar todos os objetos só para conferir, porque desfaz o ganho da P6.
+- **Onde entra:** spec do passo 3: "O que não muda".
+
+## D-49
+**Os testes que faltam na sombra entram num commit só deles, depois da P6 e antes da P7 (a pessoa, 2027-01-01; recomendação do agente).**
+- **São oito erros:** os sete que só a caça da P6 pega, e o limite de 10 trocado por 10 mil. Os sete: `<` por `<=` na luz; `>` por `>=` no ponto; caixa pulada sem folga; NaN contado como "atrás"; o último `t` decidindo; conferência sem ver o transform do triângulo, e o do subgrupo.
+- **Por quê (do agente):** a caça não roda no CI.
+- **Condições (da pessoa):** nenhuma linha de `src/`; valores fixos, vindos da geometria; cada teste falha com o erro dele plantado, pelo motivo certo; a cópia sem erro roda antes; uma rodada de correção, que o revisor relê.
+- **Recusada:** deixar só com a caça.
+- **Onde entra:** spec do passo 3: "Casos perigosos e testes", "Commits"; `tests/`; `CLAUDE.md`, linha dos testes.

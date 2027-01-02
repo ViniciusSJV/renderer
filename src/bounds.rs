@@ -57,6 +57,12 @@ impl Bounds {
     }
 
     pub fn intersects(&self, ray: Ray) -> bool {
+        self.range(ray).is_some()
+    }
+
+    /// Em que trecho do raio ele esta dentro da caixa: o `t` da entrada e o da saida.
+    /// Passo 3 (D-30): a conta e a de `intersects`, sem mudar, e o count! veio junto, para contar a mesma coisa.
+    pub fn range(&self, ray: Ray) -> Option<(f64, f64)> {
         crate::count!();
         let (mut t_min, mut t_max) = (f64::NEG_INFINITY, f64::INFINITY);
         for (origin, direction, minimum, maximum) in [
@@ -66,7 +72,7 @@ impl Bounds {
         ] {
             let (axis_min, axis_max) = if direction.abs() < crate::EPSILON {
                 if origin < minimum || origin > maximum {
-                    return false;
+                    return None;
                 }
                 (f64::NEG_INFINITY, f64::INFINITY)
             } else {
@@ -79,9 +85,9 @@ impl Bounds {
             t_min = t_min.max(axis_min);
             t_max = t_max.min(axis_max);
             if t_min > t_max {
-                return false;
+                return None;
             }
         }
-        true
+        Some((t_min, t_max))
     }
 }

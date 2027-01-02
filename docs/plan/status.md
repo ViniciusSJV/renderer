@@ -3,7 +3,8 @@
 **Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, a P6: a sombra para no primeiro acerto, em sessão nova. Com o rodízio consertado, na spec, "Como medir o tempo". **Não começa sem a pessoa autorizar.**
+1. Passo 3, os testes da sombra que faltam, num commit só deles (D-49). Autorizado pela pessoa em 2027-01-01.
+2. Depois, a P7 com a P8, em sessão nova. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -20,7 +21,8 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | P5a, as formas entregam cada `t` | validada em 2027-01-01; 245 testes (D-44); 12 `identica`; `cena_video` -0,2%; `librarian_measure` +5,3%, aceito só nela (D-45) | [P5a](../reports/step-03/stop-4.md) |
 | P5b, uma lista só por raio | validada em 2027-01-01; 245 testes; 12 `identica`; contra a P4, `cena_video` -39,0% e `librarian_measure` -49,3%; 0 diferenças em 8 milhões de raios sorteados | [P5b](../reports/step-03/stop-5.md) |
 | Testes que faltavam (D-46) | validada em 2027-01-01; 252 testes; 12 `identica`; 40 erros plantados, 40 pegos; nenhuma linha de `src/` | [testes da D-46](../reports/step-03/stop-6.md) |
-| P6, a sombra para no primeiro acerto | não começou | |
+| P6, a sombra para no primeiro acerto | validada em 2027-01-01; 254 testes; 12 `identica`; contra a P5b, `cena_video` -21,2% e `librarian_measure` -14,4%; 0 diferença fora da regra em 30,8 milhões de raios; decisões D-47 a D-49 | [P6](../reports/step-03/stop-7.md) |
+| Testes da sombra (D-49) | não começou | |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -42,7 +44,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 |---|---|---|
 | R2: em malha, a luz não sai do vidro | `src/intersection.rs:133-136` | 4 |
 | R3: o vidro faz sombra de objeto opaco | `src/world.rs:121-125` | 4 |
-| **A sombra que para no primeiro acerto** (P6 do passo 3, ainda não feita) **supõe que todo objeto tapa a luz por inteiro.** Se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo (D-36) | `src/world.rs:114-127` | 4 |
+| **A sombra que para no primeiro acerto** (P6 do passo 3) **supõe que todo objeto tapa a luz por inteiro.** Se o vidro deixar passar luz, essa regra muda, e o tempo final é medido de novo (D-36) | `src/world.rs:114-133` | 4 |
 | R5: a rotação do grupo não chega à normal | `src/object.rs:46-57` | 5 |
 | R6: caixa de grupo errada para formas grandes | `src/object.rs:197-200` | 5 |
 
@@ -51,6 +53,9 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 - Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:190`, `:195-197`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
 - Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 do passo 1 (D-15). `src/color.rs:26`
 
+**Pergunta obrigatória da spec do passo 5 (D-47, a pessoa, 2027-01-01)**
+- **Fechar os campos de `Groups`, para ninguém mudar a malha sem remontar?** Hoje eles são públicos, e mudar a malha depois de montada pode apagar uma sombra ou calar um NaN. Os casos estão na spec do passo 3, "Limites que ficam". Fechar muda a API e testes antigos. `src/groups.rs:19-31`
+
 **Para anotar, sem código (D-42)**
 - Barrar luz ou câmera com NaN ou infinito na entrada, uma vez por cena, e não a cada raio. Hoje a cena começa, e pode quebrar no meio, sair com cor inválida ou sair preta sem aviso. `src/lights.rs`, `src/camera.rs`, `src/world.rs`. Sem passo.
 
@@ -58,10 +63,10 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 | Erro | Onde | Passo |
 |---|---|---|
-| R3 da P1: transform de um subgrupo ignorado. **Desde a D-43, um teste pega** | `src/groups.rs:99` | 5 |
-| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto. **Desde a D-46, um teste pega** | `src/intersection.rs:119` | 5 |
-| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro. **Desde a D-46, um teste pega** | `src/groups.rs:95-100` | 5 |
-| R9 da P1: filhos ignorados num grupo que também tem subgrupos. **Desde a D-46, um teste pega** | `src/groups.rs:95` | 5 |
+| R3 da P1: transform de um subgrupo ignorado. **Desde a D-43, um teste pega** | `src/groups.rs:129-130` | 5 |
+| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto. **Desde a D-46, um teste pega** | `src/intersection.rs:127` | 5 |
+| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro. **Desde a D-46, um teste pega** | `src/groups.rs:126-131` | 5 |
+| R9 da P1: filhos ignorados num grupo que também tem subgrupos. **Desde a D-46, um teste pega** | `src/groups.rs:126` | 5 |
 
 **Passo proposto pelo agente e validado com a base**
 
