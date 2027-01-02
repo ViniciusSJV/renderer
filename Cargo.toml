@@ -67,3 +67,7 @@ path = "caps/cap14.rs"
 [[bin]]
 name = "cap15"
 path = "caps/cap15.rs"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1

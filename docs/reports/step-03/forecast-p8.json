@@ -1,0 +1,11 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P8, sobre a P7. Escrita antes de mudar o Cargo.toml e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "antes": 261, "depois": 261, "falham": 0 },
+    "portao": "saida 0, 12 identica",
+    "contagem_malha_64x64": "a mesma da P7",
+    "threads": "os 12 hashes de refs.json com 1, 2 e 24 threads",
+    "tempo_contra_P7": { "cena_video 1920x1080": "-14%, piso -11%", "librarian_measure 3840x2160": "-14%, piso -11%" },
+    "compilacao": "mais lenta; o portao compila duas vezes (compile, e de novo no measure.js), entao paga duas vezes; no CI so os jobs regua pagam, porque cargo test usa o perfil de teste"
+  }
+}

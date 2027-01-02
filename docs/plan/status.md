@@ -1,9 +1,9 @@
 # Estado em uma página
 
-**Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
+**Atualizado em:** 2027-01-02. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, a P7 com a P8, em sessão nova. **Não começa sem a pessoa autorizar.**
+1. Passo 3, o teste do limite da inversa (D-51), autorizado em 2027-01-02. Depois, a P9, em sessão nova. **A P9 não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -22,6 +22,8 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | Testes que faltavam (D-46) | validada em 2027-01-01; 252 testes; 12 `identica`; 40 erros plantados, 40 pegos; nenhuma linha de `src/` | [testes da D-46](../reports/step-03/stop-6.md) |
 | P6, a sombra para no primeiro acerto | validada em 2027-01-01; 254 testes; 12 `identica`; contra a P5b, `cena_video` -21,2% e `librarian_measure` -14,4%; 0 diferença fora da regra em 30,8 milhões de raios; decisões D-47 a D-49 | [P6](../reports/step-03/stop-7.md) |
 | Testes da sombra (D-49) | validada em 2027-01-01; 261 testes; 12 `identica`; os oito erros plantados, pegos; o teste do limite de 10 só compara (D-50); nenhuma linha de `src/` | [testes da D-49](../reports/step-03/stop-8.md) |
+| P7, inversa sem conta repetida | validada em 2027-01-02; 261 testes; 12 `identica`; contra a P6, `librarian_measure` -23,4% e `cena_video` -4,4%; 0 número diferente em 90,7 milhões de matrizes; decisões D-51 e D-53 | [P7 e P8](../reports/step-03/stop-9.md) |
+| P8, compilação | validada em 2027-01-02; 261 testes; 12 `identica`, com 1, 2 e 24 threads; contra a P7, -13,9% e -14,3%; portão mais lento, aceito (D-52) | o mesmo |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -49,7 +51,7 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 **Limites conhecidos, sem passo (D-38, D-40)**
 - Câmera olhando na direção do `up` pode dar imagem torta, sem aviso. O risco nasceu no passo 2 (P2); antes o programa quebrava. `src/transformations.rs:14`. **Nenhuma cena nova da régua, nem do passo 5, pode olhar assim** (D-26).
-- Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:190`, `:195-197`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
+- Objeto muito pequeno (escala 0.02) quebra o programa. `src/matrix.rs:196-198`, `:218-220`. **Conferir na spec do passo 5: o CSG pode gerar pedaços pequenos?** (D-40)
 - Cor NaN ou infinita vira 0 ou 1 na imagem; o aviso existe desde a P2 do passo 1 (D-15). `src/color.rs:26`
 
 **Pergunta obrigatória da spec do passo 5 (D-47, a pessoa, 2027-01-01)**

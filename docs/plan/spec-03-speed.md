@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra. Ajustada depois da P6 pela D-50, o teste do limite de 10.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra. Ajustada depois da P6 pela D-50, o teste do limite de 10. Ajustada na P7 e na P8 pela D-51, o teste do limite da inversa, pela D-52, o portão mais lento, e pela D-53, a quarta exceção.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -33,6 +33,9 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-48:** transform sem inversa pode deixar de quebrar na sombra.
 - **D-49:** os testes da sombra que faltam, num commit só deles, antes da P7.
 - **D-50:** o teste do limite de 10 compara a malha com o triângulo solto.
+- **D-51:** o teste do limite da inversa, num commit só dele, antes da P9.
+- **D-52:** o portão mais lento, com a P8, é aceito.
+- **D-53:** o sinal de um NaN pode mudar na inversa.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -98,10 +101,11 @@ Vale também para quem compila os programas do Librarian num commit que tenha is
 
 ## O que não muda
 - As 12 imagens, as referências e `tools/ruler-baseline.json`, salvo a impressão das fontes no fechamento, se a pessoa autorizar.
-- O resultado das funções públicas de hoje, com **três exceções**:
+- O resultado das funções públicas de hoje, com **quatro exceções**:
   1. `t` NaN na sombra (D-34), na tabela abaixo;
   2. NaN ou infinito no raio, desde a P3 (D-42), em "Limites que ficam";
-  3. transform sem inversa, desde a P6 (D-48): o objeto quebrava o programa no raio de sombra; agora não quebra se outro, visto antes, já tapa a luz. A resposta é "sombra". Com a luz livre, continua quebrando.
+  3. transform sem inversa, desde a P6 (D-48): o objeto quebrava o programa no raio de sombra; agora não quebra se outro, visto antes, já tapa a luz. A resposta é "sombra". Com a luz livre, continua quebrando;
+  4. o sinal e os bits de dentro de um NaN na inversa, desde a P7 (D-53). O NaN fica no mesmo lugar.
 - **Malha mudada depois de montada** pode mudar de resposta (D-47): os casos estão em "Limites que ficam".
 - `caps/`, `README.md`, imagens da raiz, `.obj`, `Cargo.lock`, `.github/`, `tools/`.
 - **Congelados:** `ai/`, `librarian.json`, `src/bin/librarian_measure*.rs`, `src/count.rs`, as três regras do `.gitattributes`, `src/scene.rs`, `.idea/`, `renderer.iml`. Os `count!()` só mudam como na D-30.
@@ -278,6 +282,8 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
   - **Câmera no infinito** também pode sair preta, sem aviso. Aí a entrada é inválida, e a cor não quer dizer nada.
 - **Com a luz atrás da superfície, o raio de sombra não é lançado,** e um NaN no caminho dele não aparece. A cor é a mesma: só o ambiente.
 - **Mais de 20 acertos num raio, com empate:** hoje a ordem não é garantida; passa a ser. Nenhuma cena medida chega a isso.
+- **O sinal de um NaN pode mudar na inversa** (D-53), só quando a conta já tem NaN. Nada em `src/` olha para ele.
+- **O portão compila duas vezes, e a P8 deixa cada uma mais lenta** (D-52): de 15,5 para 24,4 s com 24 threads.
 - **Cerca de 24 milhões de inversas continuam em 4K** (D-33).
 
 ## Decisão → onde entrou
@@ -308,6 +314,9 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-48 | "O que não muda" | a caça da P6 |
 | D-49 | "Casos perigosos e testes"; "Commits" | casos 34 a 40 |
 | D-50 | "Casos perigosos e testes" | caso 40; `status.md`, atenção do revisor no passo 5 |
+| D-51 | "Casos perigosos e testes"; "Commits" | caso 41 |
+| D-52 | "Limites que ficam" | tempo do portão, no relatório da P8 |
+| D-53 | "O que não muda"; "Limites que ficam" | comparação da P7, classe com NaN e infinito |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -366,6 +375,7 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | depois da P6 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes da sombra na luz, no ponto, na folga, no NaN e na conferencia da malha (D-49)` |
 | P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
 | P8 | `Cargo.toml`, `docs/` | `Passo 3, P8: compilacao com LTO e uma unidade so (D-28)` |
+| depois da P8 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: teste do limite perto de zero da inversa, nos dois lugares (D-51)` |
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
