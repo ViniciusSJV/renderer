@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra. Ajustada depois da P6 pela D-50, o teste do limite de 10. Ajustada na P7 e na P8 pela D-51, o teste do limite da inversa, pela D-52, o portão mais lento, e pela D-53, a quarta exceção.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra. Ajustada depois da P6 pela D-50, o teste do limite de 10. Ajustada na P7 e na P8 pela D-51, o teste do limite da inversa, pela D-52, o portão mais lento, e pela D-53, a quarta exceção. P9 feita em 2027-01-02: linha de base gravada, tempos no [relatório](../reports/step-03/stop-11.md). O passo fecha com o CI verde do commit da P9.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -36,12 +36,13 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-51:** o teste do limite da inversa, num commit só dele, antes da P9.
 - **D-52:** o portão mais lento, com a P8, é aceito.
 - **D-53:** o sinal de um NaN pode mudar na inversa.
+- **D-54:** os onze erros que passam pelos testes ficam anotados, ligados aos passos 4 e 5.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
 
 ## O que muda
-Cada item é um commit. **As contas marcadas "exatamente assim" não podem ser reescritas:** outra ordem muda o `cap12`.
+Cada item é um commit. **As contas marcadas "exatamente assim" não podem ser reescritas:** outra conta pode mudar os últimos bits e, com eles, a imagem. Trocar a divisão da inversa por `1/determinant` muda 8635 pixels do `cap12`; três ordens diferentes da soma, plantadas na P7, não mudaram nenhuma das 12 cenas.
 
 ### P1. Os testes que faltam
 `tests/speed_guard.rs`, com 16 testes: os 7 da medição e os 9 da D-37. Nenhuma linha de `src/` muda.
@@ -144,6 +145,14 @@ A última coluna cumpre a D-27: um piso um pouco abaixo do previsto, porque o ga
 | `cena_video` 1920x1080 | 7324 ms | 763 ms | 652 ms | 11 |
 | `cena_video` 3840x2160 | 29386 ms | 2942 ms | 2508 ms | 12 |
 | `librarian_measure` 3840x2160 | 4201 ms | 540 ms | 467 ms | 9 |
+
+**Medido na P9,** mediana de 5 ([relatório](../reports/step-03/stop-11.md), seção 4):
+
+| Cena | `e2309d3` | Só o código (até a P7) | Com a compilação (P8) | Vezes |
+|---|---:|---:|---:|---:|
+| `cena_video` 1920x1080 | 7455 ms | 771 ms | 663 ms | 11,2 |
+| `cena_video` 3840x2160 | 29927 ms | 2978 ms | 2544 ms | 11,8 |
+| `librarian_measure` 3840x2160 | 4157 ms | 543 ms | 464 ms | 9,0 |
 
 ## Como medir o tempo
 - Máquina e Rust da medição: Ryzen 9 9900X, 24 threads, Windows 11, Rust 1.98.1. Em outra, os números não se comparam.
@@ -286,6 +295,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 - **O sinal de um NaN pode mudar na inversa** (D-53), só quando a conta já tem NaN. Nada em `src/` olha para ele.
 - **O portão compila duas vezes, e a P8 deixa cada uma mais lenta** (D-52): de 15,5 para 24,4 s com 24 threads.
 - **Dois erros no limite da inversa ainda passam pelos testes** (D-51), sem mudar imagem: limite que diminui em objeto pequeno, e inclinação acima de 1e6 recusada. `status.md`, atenção do revisor no passo 5.
+- **Onze erros plantados ainda passam pelos 262 testes** (D-54). O código não tem nenhum. Lista em `status.md`, "Para acompanhar", ligada aos passos 4 e 5.
 - **Cerca de 24 milhões de inversas continuam em 4K** (D-33).
 
 ## Decisão → onde entrou
@@ -315,10 +325,11 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-47 | P6; "O que não muda"; "Limites que ficam" | `status.md`, pergunta do passo 5; caso 8 |
 | D-48 | "O que não muda" | a caça da P6 |
 | D-49 | "Casos perigosos e testes"; "Commits" | casos 34 a 40 |
-| D-50 | "Casos perigosos e testes" | caso 40; `status.md`, atenção do revisor no passo 5 |
+| D-50 | "Casos perigosos e testes" | caso 40; `status.md`, "Onze erros", ligados ao passo 4 pela D-54 |
 | D-51 | "Casos perigosos e testes"; "Commits" | caso 41; `status.md`, atenção do revisor no passo 5 |
 | D-52 | "Limites que ficam" | tempo do portão, no relatório da P8 |
 | D-53 | "O que não muda"; "Limites que ficam" | comparação da P7, classe com NaN e infinito |
+| D-54 | "Limites que ficam" | `status.md`, "Para acompanhar"; erros plantados na P9 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**

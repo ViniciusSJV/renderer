@@ -53,9 +53,10 @@
 | D-47 | Malha mudada depois de montada pode perder a sombra ou calar um NaN: limite aceito; fechar os campos de `Groups` é pergunta obrigatória do passo 5 | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-47) |
 | D-48 | Transform sem inversa não quebra mais no raio de sombra se outro objeto já tapa a luz: terceira exceção | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-48) |
 | D-49 | Os testes que faltam na sombra, oito erros, num commit só deles, antes da P7 | 2027-01-01 | vale; muda a contagem da D-46 | [step-03](decisions/step-03.md#d-49) |
-| D-50 | O teste do limite de 10 compara a malha com o triângulo solto; guarda a resposta de hoje, não a da geometria | 2027-01-01 | vale; exceção à D-49 | [step-03](decisions/step-03.md#d-50) |
+| D-50 | O teste do limite de 10 compara a malha com o triângulo solto; guarda a resposta de hoje, não a da geometria | 2027-01-01 | vale; exceção à D-49; as duas variantes passam ao passo 4, pela D-54 | [step-03](decisions/step-03.md#d-50) |
 | D-51 | O limite perto de zero da inversa ganha teste, num commit só dele, antes da P9 | 2027-01-02 | vale; muda a contagem da D-49 | [step-03](decisions/step-03.md#d-51) |
 | D-52 | O portão mais lento por causa da P8 é aceito | 2027-01-02 | vale | [step-03](decisions/step-03.md#d-52) |
 | D-53 | O sinal de um NaN pode mudar na inversa, desde a P7: limite aceito | 2027-01-02 | vale; quarta exceção | [step-03](decisions/step-03.md#d-53) |
+| D-54 | Os onze erros que ainda passam pelos testes vão para "Para acompanhar": os da sombra no passo 4, os outros no passo 5 | 2027-01-02 | vale; muda o passo das duas variantes da D-50 | [step-03](decisions/step-03.md#d-54) |
 
 O próximo número livre está em [inbox.md](inbox.md).

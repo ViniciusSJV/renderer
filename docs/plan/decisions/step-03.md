@@ -189,7 +189,7 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 **O teste do limite de 10 entra como comparação: a malha responde igual ao mesmo triângulo solto (a pessoa, 2027-01-01; opção recomendada pelo agente).**
 - **Por quê (da pessoa):** ele guarda a resposta de hoje, não a da geometria. A exigência de valor geométrico, da D-49, não valia para esse caso.
 - **Números:** o limite de 10 mil muda a resposta em 461 raios, de 2,56 bilhões, e nos 461 a conta exata nega a sombra. O limite protege a imagem idêntica, não uma sombra certa.
-- **Dois erros parecidos ainda passam pelos testes** e ficam como atenção do revisor na spec do passo 5 (a pessoa): limite de 100 ou de 1000; e transform que tem inversa aceito no lugar da identidade.
+- **Dois erros parecidos ainda passam pelos testes** e ficam como atenção do revisor na spec do passo 5 (a pessoa): limite de 100 ou de 1000; e transform que tem inversa aceito no lugar da identidade. **Desde a D-54, ficam ligados ao passo 4.**
 - **Recusada:** tirar o teste e deixar o limite de 10 sem proteção no CI.
 - **Onde entra:** spec do passo 3: "Casos perigosos e testes", caso 40; `status.md`, "Para acompanhar"; `tests/speed_guard.rs`, comentário do teste.
 
@@ -213,3 +213,9 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Por quê (da pessoa):** só acontece com entrada já estragada, e nada em `src/` olha o sinal do NaN. Além disso, ele fica no mesmo lugar, e o Rust não garante esses bits.
 - **Números:** 3532815 de 10,08 milhões de matrizes com NaN e infinito juntos. Nenhum número válido mudou, em 90,7 milhões.
 - **Onde entra:** spec do passo 3: "O que não muda", quarta exceção; "Limites que ficam".
+
+## D-54
+**Os onze erros que ainda passam pelos 262 testes vão para "Para acompanhar": os da sombra ficam ligados ao passo 4, e os outros, ao passo 5 (a pessoa, 2027-01-02).**
+- **Números:** plantados de novo na P9, um por cópia do `12505ff`. Oito são da sombra; três, da ordem dos acertos e da cor. O código não tem nenhum.
+- **O que muda:** o limite de 100 ou de 1000 e o transform com inversa, que a D-50 ligava ao passo 5, são da sombra e passam ao passo 4.
+- **Onde entra:** `status.md`, "Para acompanhar"; `plan.md`, passos 4 e 5; spec do passo 3, "Limites que ficam".

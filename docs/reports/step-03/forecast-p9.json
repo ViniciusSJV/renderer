@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "origem": "spec do passo 3, P9, parte 3a, sobre 12505ff. Escrita antes de rodar testes, portao, contagem e tempo nesta sessao. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "cargo test --locked": 262, "regua": 22, "falham": 0 },
+    "portao": "saida 0, 12 identica, sem previsao; fontes 796119f96d81..., as da P8",
+    "historico": "0 misturados",
+    "congelados": "git diff --stat e2309d3 vazio",
+    "contagem_malha_64x64": { "inversas": 25276, "grupos": 236693, "caixas": 236693, "objetos_em_grupo": 127230, "triangulos": 127230, "is_shadowed": 5187, "shade_hit": 5694, "color_at": 5853 },
+    "tempo_ms": {
+      "origem_dos_numeros": "tabela do fechamento, na spec",
+      "cena_video 1920x1080": { "e2309d3": 7324, "P7": 763, "P8": 652, "vezes": 11 },
+      "cena_video 3840x2160": { "e2309d3": 29386, "P7": 2942, "P8": 2508, "vezes": 12 },
+      "librarian_measure 3840x2160": { "e2309d3": 4201, "P7": 540, "P8": 467, "vezes": 9 }
+    },
+    "png": "iguais entre as tres versoes, em cada cena",
+    "linha_de_base": "na gravacao, so meta.aprovado_por e meta.fontes mudam; as 12 categorias e meta.regua ficam"
+  }
+}
