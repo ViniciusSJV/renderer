@@ -203,8 +203,15 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 24 | Cone: raio sobre a lateral, e raio que a erra | nenhum acerto: as tampas não entram | P5a (D-44) |
 | 25 | Cilindro: raio na quina da tampa que erra a lateral | nenhum acerto | P5a (D-44) |
 | 26 | O objeto do acerto | é o da forma, com material, transform, limites e normais suaves | P5a (D-44) |
+| 27 | Tampas do cilindro e do cone com o raio subindo | os `t`, inclinado para x e para z, em duas velocidades (A1) | depois da P5b (D-46) |
+| 28 | Cone: raio paralelo à lateral | o raio que nasce sobre ela e toca a tampa; longe dela, só quantos acertos e o sinal (A2) | depois da P5b (D-46) |
+| 29 | Triângulo pelas duas faces | dentro, nas arestas e fora; comum e suave (A3) | depois da P5b (D-46) |
+| 30 | Cone: o limite da lateral e a borda da tampa | a lateral não inclui o limite; a tampa inclui a borda, sem folga (A4) | depois da P5b (D-46) |
+| 31 | Dois vidros: encostados, um dentro do outro e cruzados | `n1` e `n2` de todo acerto, pelos dois caminhos (R7) | depois da P5b (D-46) |
+| 32 | Filho e subgrupo na mesma distância | ganha o filho: lista e cor (R8) | depois da P5b (D-46) |
+| 33 | Grupo com filhos e subgrupos, com transform | os dois contam: lista, cor e sombra (R9) | depois da P5b (D-46) |
 
-**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); da P6 em diante, 247. **Os testes da D-46 somam às duas últimas;** o número sai na sessão deles.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); com a D-46, 252; da P6 em diante, 254.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -267,7 +274,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-43 | "Casos perigosos e testes" | casos 20 a 22 |
 | D-44 | P5a; "Casos perigosos e testes" | casos 23 a 26 |
 | D-45 | "Previsão do ganho"; "Critério de pronto" | rodízio da P5b contra a P4 |
-| D-46 | "Casos perigosos e testes"; "Commits" | os testes de A1 a A4, R7, R8 e R9 |
+| D-46 | "Casos perigosos e testes"; "Commits" | casos 27 a 33 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -292,9 +299,9 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 |---|---|
 | P2 | imagem de largura 0 quebra o programa, por fatiar a tela em pedaços de tamanho 0; hoje sai vazia. **Desde a P2, o caso 10 pega** (D-39) |
 | P3, P5b e P6 | transform de um subgrupo ignorado. **Desde a D-43, o caso 20 pega,** pelo caminho da cor e pelo da sombra |
-| P5b | `n1` e `n2` comparando só o `t`, sem o objeto |
-| P5b | subgrupos antes dos filhos: no empate, ganha outro |
-| P5b e P6 | filhos ignorados num grupo que também tem subgrupos |
+| P5b | `n1` e `n2` comparando só o `t`, sem o objeto. **Desde a D-46, o caso 31 pega** |
+| P5b | subgrupos antes dos filhos: no empate, ganha outro. **Desde a D-46, o caso 32 pega** |
+| P5b e P6 | filhos ignorados num grupo que também tem subgrupos. **Desde a D-46, o caso 33 pega,** pela lista, pela cor e pela sombra |
 | P6 | luz exatamente na malha: `<` virar `<=` |
 | P6 | ponto exatamente na malha: `>` virar `>=` |
 | P6 | caixa pulada sem a folga |
@@ -321,14 +328,14 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | depois da P4 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes de subgrupo, ultima linha da matriz e luz na altura exata (D-43)` |
 | P5a | as seis formas, `object.rs`, `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3, P5a: as formas entregam cada t sem lista, com o mesmo resultado (D-35)` |
 | P5b | `object.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `docs/` | `Passo 3, P5b: uma lista de acertos por raio, sem copiar o objeto` |
-| depois da P5b | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | a proposta sai na sessão dos testes (D-46) |
+| depois da P5b | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes das tampas, do triangulo pelas duas faces, do vidro no mesmo t e do grupo misto (D-46)` |
 | P6 | `bounds.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `tests/shadow_nan.rs`, `docs/` | `Passo 3, P6: a sombra para no primeiro acerto valido (D-34)` |
 | P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
 | P8 | `Cargo.toml`, `docs/` | `Passo 3, P8: compilacao com LTO e uma unidade so (D-28)` |
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 247 passam, mais os testes da D-46. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 254 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%, com a exceção da D-45.

@@ -3,7 +3,7 @@
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use renderer::{assert_equivalent, equivalent::Equivalence, EPSILON};
 use renderer::{camera::Camera, color::Color, cone::Cone, cube::Cube, cylinder::Cylinder, groups::Groups};
-use renderer::{lights::Light, materials::Material, matrix::Matrix};
+use renderer::{intersection::{Hit, Intersection, Intersections}, lights::Light, materials::Material, matrix::Matrix};
 use renderer::{obj::{build_bvh, load_bvh_smooth}, object::{Intersectable, Object}};
 use renderer::{plane::Plane, ray::Ray, sphere::Sphere, triangle::Triangle, tuple::Tuple, world::World};
 
@@ -504,6 +504,8 @@ fn each_shape_gives_every_t_in_the_expected_order() {
 
     // So aqui o esperado vem da lista: no raio paralelo a lateral do cone o t de hoje e errado (defeito
     // conhecido, passo 5), e um numero fixo gravaria o erro como certo.
+    // Passo 3 (D-46): a contagem 1 tambem so vale por causa de um defeito: a tampa de cima e menor do que devia
+    // em y = 9. Com a tampa certa o raio a toca, e sao 2: rever no passo 5.
     let (open, parallel) = (closed_cone(-9., 9.), ray([0., 0., -5.], [0., 1., 1.]));
     let list: Vec<f64> = open.local_intersect(parallel).data.iter().map(|hit| hit.t).collect();
     assert_eq!(list.len(), 1, "cone, paralelo a lateral");
@@ -568,5 +570,165 @@ fn a_hit_carries_its_own_object_with_material_and_normals() {
                 assert_eq!(triangle.normals, Some(normals), "{name}: normais");
             }
         }
+    }
+}
+
+// Passo 3 (D-46): daqui ao fim, os erros que so o comparador da P5b pegava, e ele nao roda no CI. Os t sao
+// calculados a mao. O cone vai de y = -1 a 1 porque nessas duas alturas a tampa de hoje tem o raio certo; nas
+// outras, nao (defeito conhecido, passo 5).
+#[test]
+fn caps_are_hit_by_a_rising_ray_too() {
+    let (cylinder, cone) = (closed_cylinder(-1., 1.), closed_cone(-1., 1.));
+    // Cada raio sobe inclinado para x e para z, e tambem quatro vezes mais devagar: ai cada t e quatro vezes maior.
+    for (axis, speed) in [("x", 1.), ("x", 0.25), ("z", 1.), ("z", 0.25)] {
+        let rising = |side: f64, y: f64, lean: f64| {
+            let (lean, up) = (lean * speed, speed);
+            if axis == "x" { ray([side, y, 0.], [lean, up, 0.]) } else { ray([0., y, side], [0., up, lean]) }
+        };
+        let verify = |name: &str, shape: Object, ray: Ray, expected: &[f64]| {
+            let expected: Vec<f64> = expected.iter().map(|t| t / speed).collect();
+            check(&format!("{name}, para {axis}, velocidade {speed}"), shape, ray, &expected);
+        };
+        verify("cilindro, subindo pelo eixo", cylinder.into(), rising(0., -3., 0.), &[2., 4.]);
+        verify("cilindro, subindo, tampa de baixo e lateral", cylinder.into(), rising(0., -2., 0.5), &[2., 1.]);
+        verify("cilindro, subindo pelas duas tampas", cylinder.into(), rising(0., 0., 0.5), &[-1., 1.]);
+        // No eixo, a lateral e tocada duas vezes na ponta, em t = 3.
+        verify("cone, subindo pelo eixo", cone.into(), rising(0., -3., 0.), &[3., 3., 2., 4.]);
+        verify("cone, subindo, tampa de baixo e lateral", cone.into(), rising(0., -1.5, 0.5), &[1., 0.5]);
+        verify("cone, subindo, lateral e tampa de cima", cone.into(), rising(-0.75, 0., 0.5), &[0.5, 1.]);
+    }
+}
+
+// Passo 3 (D-46): paralelo a uma lateral, o raio toca a outra uma vez so, e pode tocar uma tampa. Ele nasce
+// em cima da lateral porque ali o t certo e 0. Longe dela, o t de hoje e errado (defeito conhecido, passo 5).
+#[test]
+fn a_ray_parallel_to_the_cone_side_still_reaches_the_cap() {
+    let cone = closed_cone(-1., 1.);
+    // Cada raio passa pelo centro da tampa, em t = 0,5 ou -0,5. O sinal e o do `b` da conta.
+    check("tampa de baixo, b > 0", cone, ray([0., -0.5, 0.5], [0., 1., 1.]), &[0., -0.5]);
+    check("tampa de baixo, b < 0", cone, ray([0., -0.5, 0.5], [0., -1., -1.]), &[0., 0.5]);
+    check("tampa de cima, b > 0", cone, ray([0.5, 0.5, 0.], [1., -1., 0.]), &[0., -0.5]);
+    check("tampa de cima, b < 0", cone, ray([0.5, 0.5, 0.], [-1., 1., 0.]), &[0., 0.5]);
+    // Longe da lateral, so o que ja e certo hoje: um acerto, do lado certo do raio. O valor fica para o passo 5.
+    let side = |z: f64| each(&Cone::default(), ray([0., 0., z], [0., 1., 1.]));
+    assert!(matches!(side(-5.)[..], [t] if t > 0.), "lateral a frente, b < 0: {:?}", side(-5.));
+    assert!(matches!(side(5.)[..], [t] if t < 0.), "lateral atras, b > 0: {:?}", side(5.));
+}
+
+// Passo 3 (D-46): os outros casos do triangulo olham todos para +z.
+#[test]
+fn a_triangle_is_hit_from_both_faces() {
+    let (a, b, c) = (Tuple::point(0., 0., 0.), Tuple::point(1., 0., 0.), Tuple::point(0., 1., 0.));
+    let normal = Tuple::vector(0., 0., -1.);
+    for (name, triangle) in [("comum", Triangle::new(a, b, c)), ("suave", Triangle::smooth(a, b, c, normal, normal, normal))] {
+        for (z, direction) in [(-5., 1.), (5., -1.)] {
+            let look = |x: f64, y: f64| ray([x, y, z], [0., 0., direction]);
+            for (x, y) in [(0.25, 0.25), (0., 0.), (1., 0.), (0., 1.), (0.5, 0.5)] {
+                check(&format!("triangulo {name} em {x}, {y}, olhando para z {direction}"), triangle, look(x, y), &[5.]);
+            }
+            for (x, y) in [(-0.25, 0.25), (0.25, -0.25), (0.75, 0.75), (1.25, 0.)] {
+                check(&format!("triangulo {name}, fora em {x}, {y}, olhando para z {direction}"), triangle, look(x, y), &[]);
+            }
+        }
+    }
+}
+
+// Passo 3 (D-46): como no livro, a lateral nao inclui a altura do limite, e a tampa inclui a borda.
+#[test]
+fn the_cone_rim_belongs_to_the_cap_and_not_to_the_side() {
+    let open = |minimum: f64, maximum: f64| Cone { closed: false, ..closed_cone(minimum, maximum) };
+    for y in [1., -1.] {
+        let level = |y: f64| ray([0., y, -5.], [0., 0., 1.]);
+        check(&format!("lateral em y = {y}, longe do limite"), open(-2., 2.), level(y), &[4., 6.]);
+        check(&format!("lateral em y = {y}, no limite"), open(-1., 1.), level(y), &[]);
+        let inside = y * (1. - 1e-9);
+        assert_eq!(each(&open(-1., 1.), level(inside)).len(), 2, "lateral em y = {y}, logo antes do limite");
+    }
+    let cone = closed_cone(-1., 1.);
+    check("borda das duas tampas, descendo", cone, ray([1., 3., 0.], [0., -1., 0.]), &[4., 2.]);
+    check("borda das duas tampas, subindo", cone, ray([1., -3., 0.], [0., 1., 0.]), &[2., 4.]);
+    // Um quarto de EPSILON: ao quadrado, ainda e menos que EPSILON. Uma folga na borda apareceria aqui.
+    check("logo fora da borda", cone, ray([1. + EPSILON / 4., 3., 0.], [0., -1., 0.]), &[]);
+}
+
+// Passo 3 (D-46): a cor nao mostra este erro, porque o render so pergunta pelo primeiro acerto com aquele t.
+// Aqui a pergunta e por todos, inclusive o segundo.
+#[test]
+fn two_glasses_at_the_same_t_keep_their_own_indexes() {
+    let glass = |ball: Sphere, index: f64| {
+        let mut material = Material::glass();
+        material.reflactive_index = index;
+        let mut ball = Object::from(ball);
+        ball.set_material(material);
+        ball
+    };
+    // Sem transform, o que separa uma bola da outra e so o centro.
+    let plain = |center: f64, index: f64| glass(Sphere::new(Tuple::point(0., 0., center), 1.), index);
+    let eye = ray([0., 0., 0.], [0., 0., 1.]);
+    // Cada linha: t, objeto, e os indices antes e depois daquela superficie. O ar e 1.
+    let verify = |name: &str, list: [(f64, &Object, f64, f64); 4]| {
+        let hits: Vec<Hit> = list.iter().map(|&(t, object, ..)| Hit { t, object }).collect();
+        let copies = Intersections { data: list.iter().map(|&(t, object, ..)| Intersection::new(t, *object)).collect() };
+        for (i, &(.., n1, n2)) in list.iter().enumerate() {
+            let comps = hits[i].prepare_computations(eye, &hits);
+            assert_eq!((comps.n1, comps.n2), (n1, n2), "{name}, acerto {i}, por Hit");
+            let comps = copies.data[i].prepare_computations(eye, &copies);
+            assert_eq!((comps.n1, comps.n2), (n1, n2), "{name}, acerto {i}, por Intersection");
+        }
+    };
+    // O mesmo vidro nas duas bolas tambem: o que separa uma da outra e o objeto, e nao o material.
+    for (a, b) in [(1.5, 2.), (1.5, 1.5)] {
+        let (first, second) = (&plain(2., a), &plain(4., b));
+        verify("encostadas", [(1., first, 1., a), (3., first, a, 1.), (3., second, 1., b), (5., second, b, 1.)]);
+        let (outer, inner) = (&moved(plain(0., a), shift(0., 0., 3.) * Matrix::scaling(Tuple::vector(2., 2., 2.))), &moved(plain(0., b), shift(0., 0., 2.)));
+        verify("uma dentro da outra", [(1., outer, 1., a), (1., inner, a, b), (3., inner, b, a), (5., outer, a, 1.)]);
+        // Sem empate: tirar da conta o ultimo vidro, e nao o que o raio deixou, passava pelos testes e muda o cap12.
+        let (first, second) = (&plain(2., a), &plain(3., b));
+        verify("cruzadas", [(1., first, 1., a), (2., second, a, b), (3., first, b, b), (4., second, b, 1.)]);
+    }
+}
+
+/// Grupo com filhos e subgrupos. Cada lista comeca por uma parede preta la atras, em z = 9, para os dois nao serem
+/// os primeiros. Nenhum construtor monta filhos e subgrupos juntos, entao a caixa e somada aqui.
+fn mixed(child: Object, grandchild: Object) -> Groups {
+    let far = painted(wall(9.), Color::black());
+    let mut group = Groups::from(vec![far, child]);
+    for subgroup in [Groups::from(vec![far]), Groups::from(vec![grandchild])] {
+        group.local_bounds = group.local_bounds.union(subgroup.bounds());
+        group.subgroups.push(subgroup);
+    }
+    group
+}
+
+// Passo 3 (D-46): no empate ganha o primeiro da lista, e os filhos entram antes dos subgrupos (D-27).
+#[test]
+fn on_a_tie_the_child_comes_before_the_subgroup() {
+    let eye = ray([0., 0., 1.], [0., 0., 1.]);
+    for (name, child, grandchild) in [("vermelho", red(), blue()), ("azul", blue(), red())] {
+        let group = mixed(painted(wall(5.), child), painted(wall(5.), grandchild));
+        // O caminho antigo serve de gabarito, e tem de dar o mesmo dono.
+        let first = group.intersect(eye).data[0].object.material().color;
+        assert_eq!(first, child, "filho {name}, subgrupo na mesma distancia: lista");
+        let color = world_of(vec![], vec![group]).color_at(eye, 1);
+        assert!(color.equivalent(child), "filho {name}, subgrupo na mesma distancia: cor {color:?}");
+    }
+}
+
+#[test]
+fn a_group_uses_its_children_and_its_subgroups() {
+    let eye = ray([0., 0., 1.], [0., 0., 1.]);
+    for (child, grandchild, nearest) in [(3., 5., red()), (5., 3., blue())] {
+        let name = format!("filho em {child}, subgrupo em {grandchild}");
+        // O grupo esta 2 adiante: quem usar o raio do mundo dentro dele erra a distancia.
+        let mut group = mixed(painted(wall(child - 2.), red()), painted(wall(grandchild - 2.), blue()));
+        group.transform = shift(0., 0., 2.);
+        let list: Vec<f64> = group.intersect(eye).data.iter().map(|hit| hit.t).collect();
+        assert_eq!(list, [2., 4., 10., 10.], "{name}: lista");
+        let world = world_of(vec![], vec![group]);
+        let color = world.color_at(eye, 1);
+        assert!(color.equivalent(nearest), "{name}: cor {color:?}");
+        // A luz em 4 fica entre as duas paredes: so a mais perto tapa.
+        assert!(world.is_shadowed(eye.origin, lamp(4.)), "{name}: sombra");
+        assert!(!world.is_shadowed(eye.origin, lamp(2.)), "{name}: luz livre");
     }
 }

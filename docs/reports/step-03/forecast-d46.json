@@ -1,0 +1,19 @@
+{
+  "meta": {
+    "origem": "testes da D-46, sobre a P5b (781ed01). Escrita antes de mudar tests/ e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "antes": 245, "depois": 252, "falham": 0, "da P6 em diante": 254 },
+    "portao": "saida 0, 12 identica",
+    "src": "nenhuma linha muda"
+  },
+  "erros_plantados": {
+    "regra": "os 245 de antes deixam passar; so falha o teste novo daquele tipo, com a mensagem do caso",
+    "A1 tampas so com o raio descendo, cilindro e cone": "caps_are_hit_by_a_rising_ray_too",
+    "A2 tampas perdidas no raio paralelo; raio paralelo calado com b > 0": "a_ray_parallel_to_the_cone_side_still_reaches_the_cap",
+    "A3 triangulo so pela face ja testada": "a_triangle_is_hit_from_both_faces",
+    "A4 limite com <=, um de cada vez; tampa sem a borda": "the_cone_rim_belongs_to_the_cap_and_not_to_the_side",
+    "R7 n1 e n2 so pelo t": "two_glasses_at_the_same_t_keep_their_own_indexes",
+    "R8 subgrupos antes dos filhos": "on_a_tie_the_child_comes_before_the_subgroup",
+    "R9 filhos ignorados se ha subgrupos": "a_group_uses_its_children_and_its_subgroups"
+  },
+  "defeitos_do_passo_5": "com a tampa do cone e o t do raio paralelo consertados em copia, os 7 testes novos continuam passando. Dos antigos, falham os que dependem do defeito"
+}

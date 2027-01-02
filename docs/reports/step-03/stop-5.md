@@ -10,7 +10,7 @@ Legenda: **[verificado]** li ou executei nesta sessão; **[leitura]** interpreta
 - **Os testes da P5a ainda deixam passar código errado** (seção 7, A1 a A4). O principal: se o cilindro ou o cone perdesse as tampas só com o raio subindo, os 245 testes passariam. O código não tem esses erros. Pesa mais agora, porque o render chama `each_t` direto. **Não mudei nenhum teste:** entram antes da P6 (D-46).
 - **R7, R8 e R9 continuam sem teste no repositório.** O código não os tem, e a comparação os pega, mas ela é uma ferramenta à parte: não roda no CI.
 - **A folga na `librarian_measure` é pequena:** -49,3%, para um piso de -48%. Nenhuma das 8 rodadas ficou abaixo do piso; a pior deu -48,04%.
-- **Só Windows.** O Linux, só no CI, depois do push.
+- **O tempo só foi medido no Windows.** Testes e imagens passaram também no Linux: o CI do `781ed01` ficou verde nos 6 jobs, nos dois sistemas ([run](https://github.com/ViniciusSJV/renderer/actions/runs/53200620153)), conferido depois do push, na sessão da D-46.
 
 **O que está bom:** 245 testes; portão com 12 `identica`; contagem igual à da P4; 0 diferenças entre o caminho novo e o antigo em 8 milhões de raios; os dois pisos de tempo cumpridos. A P5a não precisa voltar para decisão.
 
@@ -189,7 +189,7 @@ Ryzen 9 9900X, 24 threads, Windows 11, Rust 1.98.1. Um bloco só, no fim, com a 
 | `git status` | os quatro arquivos de `src/` e `docs/` | testes, régua e congelados não mudaram |
 
 **Executado por mim:** CI (consulta), testes, contagem, comparador, 27 erros, portão, tempo, casos (*).
-**Executado só pelo revisor:** o resto da seção 7. **Só lido:** o que está marcado [leitura]. **Ninguém conferiu:** o Linux.
+**Executado só pelo revisor:** o resto da seção 7. **Só lido:** o que está marcado [leitura]. **No Linux:** testes e imagens, pelo CI do `781ed01`, depois do push. **Ninguém conferiu:** o tempo no Linux.
 
 ## 10. Decisão: os testes que faltam (respondida: (a), D-46)
 - **O que é:** os furos A1 a A4, e R7, R8 e R9, só são pegos pelo comparador, que não roda no CI.

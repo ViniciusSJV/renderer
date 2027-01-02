@@ -3,8 +3,7 @@
 **Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, os testes que faltam: A1 a A4, R7, R8 e R9, num commit só deles, em sessão nova (D-46). Nenhuma linha de `src/` muda. **Não começa sem a pessoa autorizar.**
-2. Depois, a P6: a sombra para no primeiro acerto. Com o rodízio consertado, na spec, "Como medir o tempo".
+1. Passo 3, a P6: a sombra para no primeiro acerto, em sessão nova. Com o rodízio consertado, na spec, "Como medir o tempo". **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -20,7 +19,8 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | Três testes a mais (D-43) | 2027-01-01; 241 testes; nenhuma linha de `src/` | o mesmo, seção 15 |
 | P5a, as formas entregam cada `t` | validada em 2027-01-01; 245 testes (D-44); 12 `identica`; `cena_video` -0,2%; `librarian_measure` +5,3%, aceito só nela (D-45) | [P5a](../reports/step-03/stop-4.md) |
 | P5b, uma lista só por raio | validada em 2027-01-01; 245 testes; 12 `identica`; contra a P4, `cena_video` -39,0% e `librarian_measure` -49,3%; 0 diferenças em 8 milhões de raios sorteados | [P5b](../reports/step-03/stop-5.md) |
-| Testes que faltam (D-46) | não começou | |
+| Testes que faltavam (D-46) | validada em 2027-01-01; 252 testes; 12 `identica`; 40 erros plantados, 40 pegos; nenhuma linha de `src/` | [testes da D-46](../reports/step-03/stop-6.md) |
+| P6, a sombra para no primeiro acerto | não começou | |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -59,9 +59,9 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Erro | Onde | Passo |
 |---|---|---|
 | R3 da P1: transform de um subgrupo ignorado. **Desde a D-43, um teste pega** | `src/groups.rs:99` | 5 |
-| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto. Ganha teste pela D-46 | `src/intersection.rs:119` | 5 |
-| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro. Ganha teste pela D-46 | `src/groups.rs:95-100` | 5 |
-| R9 da P1: filhos ignorados num grupo que também tem subgrupos. Ganha teste pela D-46 | `src/groups.rs:95` | 5 |
+| R7 da P1: `n1` e `n2` do vidro comparando só o `t`, sem o objeto. **Desde a D-46, um teste pega** | `src/intersection.rs:119` | 5 |
+| R8 da P1: subgrupos olhados antes dos filhos; no empate, ganha outro. **Desde a D-46, um teste pega** | `src/groups.rs:95-100` | 5 |
+| R9 da P1: filhos ignorados num grupo que também tem subgrupos. **Desde a D-46, um teste pega** | `src/groups.rs:95` | 5 |
 
 **Passo proposto pelo agente e validado com a base**
 
@@ -77,9 +77,10 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 | Tampa do cone errada fora da altura 1 (muda o `cap14`; a referência guarda a borda quebrada) | `src/cone.rs:30` | 5 |
 | Cone e cilindro abertos recebem a normal de tampa junto da borda; muda 1 pixel do `cap13`; eram 6 com a câmera antiga | `src/cone.rs:123`, `:125`; `src/cylinder.rs:117`, `:119` | 5, proposto pelo agente |
 | Base do cubo de vidro do `cap12` com a cor decidida por arredondamento: a base está na altura do chão. Granulado nas duas pontas (perto de x 160 a 390 e de x 780 a 963, y 690 a 800) e faixas escuras no resto. Erguer o cubo 0,0005 muda 3,49% da imagem, quase tudo na base. **Ligado à trava do passo 3** (a pessoa, 2026-12-31): mudar a ordem das contas pode mudar esses pixels [previsão]. Não corrigir agora (a pessoa, 2026-12-30) | `caps/cap12.rs:56` | sem passo; atenção no 3 |
-| Cone: ponto errado em raio paralelo à lateral. Medido na P5a: o `t` dá 1,25, e pela geometria é 2,5. O teste da P5a compara `each_t` com a lista nesse raio, para não gravar o erro como certo | `src/cone.rs:49` | 5 |
+| Cone: ponto errado em raio paralelo à lateral. Medido na P5a: o `t` dá 1,25, e pela geometria é 2,5. O teste da P5a compara `each_t` com a lista nesse raio, para não gravar o erro como certo. **Dois testes antigos dependem do defeito** e falham com o cone consertado (achado na D-46): esse, que conta 1 acerto onde a tampa certa daria 2, e o do livro, que espera `t` 0,35355 | `src/cone.rs:49`; `tests/speed_guard.rs`, `each_shape_gives_every_t_in_the_expected_order`; `src/cone.rs:193` | 5 |
 | O teste do raio que erra a lateral do cone só funciona porque a tampa do cone é maior do que devia. Corrigida a tampa, ele passa sem vigiar nada: rever junto | `tests/speed_guard.rs`, `a_cone_tests_its_caps_only_when_the_side_math_reaches_the_end` | 5 |
-| Erros nas formas que continuam sem teste, achados pelo revisor da P5a; o código não tem nenhum. **Todas:** `origin` usada na conta do plano, do cubo, do cone ou do cilindro, que hoje a ignoram. **Esfera:** ignorar `radius`, ou usar `radius²`. **Cubo:** `tmin >= tmax`; limite do raio paralelo. **Triângulo:** limite do determinante; sem `u > 1`. **Cone:** `<=` no mínimo; tampa com `<` ou com `y²`; limite de `a` = 0, ou parar ali e pedir as tampas; lateral sem ordenar. **Cilindro:** limite de `a` = 0; `t` repetido. **Cone e cilindro:** tampas sem o teste de raio horizontal | [relatório](../reports/step-03/stop-4.md), seção 19 | 5 |
+| `Hit` é montado à mão num teste: um campo novo nele, caminho possível para a R5, impede o arquivo de compilar. E o teste do empate olha também `Groups::intersect`, que não promete a ordem no empate: outra versão do Rust poderia reprovar código certo | `tests/speed_guard.rs:657`, `:705` | 5 |
+| Erros nas formas que continuam sem teste, achados pelo revisor da P5a; o código não tem nenhum. **Todas:** `origin` usada na conta do plano, do cubo, do cone ou do cilindro, que hoje a ignoram. **Esfera:** ignorar `radius`, ou usar `radius²`. **Cubo:** `tmin >= tmax`; limite do raio paralelo. **Triângulo:** limite do determinante; sem `u > 1`. **Cone:** limite de `a` = 0, ou parar ali e pedir as tampas; lateral sem ordenar. O `<=` no limite e a tampa com `<` têm teste desde a D-46; a tampa com `y²` é o conserto do passo 5. **Cilindro:** limite de `a` = 0; `t` repetido. **Cone e cilindro:** tampas sem o teste de raio horizontal | [relatório](../reports/step-03/stop-4.md), seção 19 | 5 |
 
 **Imagens da raiz e README (D-22)**
 **Gatilho:** regravar uma vez só, depois do passo 5 e obrigatoriamente antes do pull request da `enki` para a `master`. O pull request não abre com o README mostrando a câmera antiga.
