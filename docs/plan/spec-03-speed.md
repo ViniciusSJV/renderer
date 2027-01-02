@@ -231,8 +231,9 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 38 | Luz em NaN ou no infinito | quebra; não conta como "atrás" | depois da P6 (D-49) |
 | 39 | Peça achatada, triângulo ou subgrupo, numa malha depois da luz | quebra (D-48) | depois da P6 (D-49) |
 | 40 | Malha com coordenadas de milhares | a mesma resposta do triângulo solto; não diz qual é a certa | depois da P6 (D-49, D-50) |
+| 41 | Determinante perto do limite da inversa, com os dois sinais | abaixo de 0,00001, sem inversa; em cima e acima, com inversa; NaN e infinito, com inversa; em `is_invertible` e em `inverse` | depois da P8 (D-51) |
 
-**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); com a D-46, 252; na P6, 254; com a D-49, 261.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); com a D-46, 252; na P6, 254; com a D-49, 261; com a D-51, 262.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -284,6 +285,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 - **Mais de 20 acertos num raio, com empate:** hoje a ordem não é garantida; passa a ser. Nenhuma cena medida chega a isso.
 - **O sinal de um NaN pode mudar na inversa** (D-53), só quando a conta já tem NaN. Nada em `src/` olha para ele.
 - **O portão compila duas vezes, e a P8 deixa cada uma mais lenta** (D-52): de 15,5 para 24,4 s com 24 threads.
+- **Dois erros no limite da inversa ainda passam pelos testes** (D-51), sem mudar imagem: limite que diminui em objeto pequeno, e inclinação acima de 1e6 recusada. `status.md`, atenção do revisor no passo 5.
 - **Cerca de 24 milhões de inversas continuam em 4K** (D-33).
 
 ## Decisão → onde entrou
@@ -314,7 +316,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-48 | "O que não muda" | a caça da P6 |
 | D-49 | "Casos perigosos e testes"; "Commits" | casos 34 a 40 |
 | D-50 | "Casos perigosos e testes" | caso 40; `status.md`, atenção do revisor no passo 5 |
-| D-51 | "Casos perigosos e testes"; "Commits" | caso 41 |
+| D-51 | "Casos perigosos e testes"; "Commits" | caso 41; `status.md`, atenção do revisor no passo 5 |
 | D-52 | "Limites que ficam" | tempo do portão, no relatório da P8 |
 | D-53 | "O que não muda"; "Limites que ficam" | comparação da P7, classe com NaN e infinito |
 
@@ -348,7 +350,7 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | P6 | ponto exatamente na malha: `>` virar `>=`. **Desde a D-49, o caso 35 pega** |
 | P6 | caixa pulada sem a folga. **Desde a D-49, o caso 37 pega** |
 | P6 | NaN contado como "atrás", na conta da P4: `!(x >= 0.)` no lugar de `x < 0.`. O raio de sombra não sai, e o NaN não quebra (D-42). **Desde a D-49, o caso 38 pega** |
-| P7 | matriz quase sem inversa: hoje quebra perto de zero, e deixaria de quebrar se só o zero exato contasse |
+| P7 | matriz quase sem inversa: hoje quebra perto de zero, e deixaria de quebrar se só o zero exato contasse. **Desde a D-51, o caso 41 pega** |
 
 **P9, fechamento**
 - **3a:** as três medidas da tabela do fechamento, 5 vezes cada, em `e2309d3`, na P7 e na P8, no mesmo bloco; contagens finais; portão com 12 `identica`. **Pare antes de gravar a linha de base.** As categorias não mudam; muda a impressão das fontes.
@@ -379,7 +381,7 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 261 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 262 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%, com a exceção da D-45.

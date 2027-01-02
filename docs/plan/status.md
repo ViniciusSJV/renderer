@@ -3,7 +3,7 @@
 **Atualizado em:** 2027-01-02. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, o teste do limite da inversa (D-51), autorizado em 2027-01-02. Depois, a P9, em sessão nova. **A P9 não começa sem a pessoa autorizar.**
+1. Passo 3, a P9, o fechamento, em sessão nova. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -24,6 +24,7 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | Testes da sombra (D-49) | validada em 2027-01-01; 261 testes; 12 `identica`; os oito erros plantados, pegos; o teste do limite de 10 só compara (D-50); nenhuma linha de `src/` | [testes da D-49](../reports/step-03/stop-8.md) |
 | P7, inversa sem conta repetida | validada em 2027-01-02; 261 testes; 12 `identica`; contra a P6, `librarian_measure` -23,4% e `cena_video` -4,4%; 0 número diferente em 90,7 milhões de matrizes; decisões D-51 e D-53 | [P7 e P8](../reports/step-03/stop-9.md) |
 | P8, compilação | validada em 2027-01-02; 261 testes; 12 `identica`, com 1, 2 e 24 threads; contra a P7, -13,9% e -14,3%; portão mais lento, aceito (D-52) | o mesmo |
+| Teste do limite da inversa (D-51) | validado em 2027-01-02; 262 testes; 12 `identica`; 24 erros plantados, pegos; nenhuma linha de `src/` | [teste da D-51](../reports/step-03/stop-10.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -60,6 +61,10 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 **Atenção do revisor na spec do passo 5 (D-50, a pessoa, 2027-01-01).** Dois erros que passam pelos testes, na conferência da malha; o código não tem nenhum:
 - **Limite de 10 trocado por 100 ou por 1000.** Com 1000 há um caso conhecido de resposta diferente; com 100, nenhum. `src/groups.rs:13`
 - **Transform que tem inversa aceito no lugar da identidade,** no triângulo ou no subgrupo. Só muda a resposta com a última linha da matriz fora do comum. `src/groups.rs:101`, `:105`
+
+**Mais uma atenção, no limite da inversa (D-51, a pessoa, 2027-01-02).** Dois erros passam pelos testes; o código não tem nenhum, e nenhum muda imagem. `src/matrix.rs:196-198`, `:218-220`
+- **Limite que diminui em objeto pequeno.** É o jeito natural de "consertar" a escala 0,02 (D-40). Um teste com escala 0,02 nos três eixos deve pegar; não foi ensaiado.
+- **Inclinação acima de 1e6 recusada.**
 
 **Para anotar, sem código (D-42)**
 - Barrar luz ou câmera com NaN ou infinito na entrada, uma vez por cena, e não a cada raio. Hoje a cena começa, e pode quebrar no meio, sair com cor inválida ou sair preta sem aviso. `src/lights.rs`, `src/camera.rs`, `src/world.rs`. Sem passo.

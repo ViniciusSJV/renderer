@@ -884,3 +884,49 @@ fn a_huge_mesh_answers_like_its_loose_triangle() {
         assert_eq!(mesh, loose, "caso {i}: malha e triangulo solto");
     }
 }
+
+// Passo 3 (D-51): guarda o limite de hoje, 0,00001, sem dizer se ele e o melhor. Com o determinante mais perto de zero
+// que isso, o programa trata a matriz como sem inversa; exatamente no limite, ja nao. Desde a P7 o limite esta escrito
+// em dois lugares, is_invertible e inverse, e os dois tem de responder igual. O numero vai escrito aqui, e nao EPSILON,
+// para a troca dele tambem aparecer. NaN e infinito nao sao "perto de zero": hoje contam como quem tem inversa.
+#[test]
+fn the_inverse_limit_is_the_same_in_both_places() {
+    let limit = 0.00001_f64;
+    let (below, above) = (f64::from_bits(limit.to_bits() - 1), f64::from_bits(limit.to_bits() + 1));
+    let mut wrong = vec![];
+    let mut check = |place: &str, m: Matrix<4>, determinant: f64, invertible: bool| {
+        assert!(determinant.is_nan() || m.determinant() == determinant, "o determinante saiu do lugar: {determinant:e}");
+        if m.is_invertible() != invertible { wrong.push(format!("is_invertible {place} {determinant:e}")); }
+        let broke = catch_unwind(|| m.inverse()).err().map(|e| {
+            e.downcast_ref::<&str>().map(|s| s.to_string()).or_else(|| e.downcast_ref::<String>().cloned()).unwrap_or_default()
+        });
+        if broke.as_deref() != (!invertible).then_some("Its is not invertible") { wrong.push(format!("inverse {place} {determinant:e}")); }
+    };
+    for (place, size, invertible) in [
+        ("zero", 0., false), ("no meio", limit / 2., false), ("logo abaixo", below, false),
+        ("em cima", limit, true), ("logo acima", above, true), ("longe", 1., true), ("NaN", f64::NAN, true),
+    ] {
+        for determinant in [size, -size] {
+            // A diagonal tem 1 nas outras: o determinante e o proprio numero, sem arredondar. O deslocamento grande nao
+            // o muda, e mostra que o limite nao cresce com ele.
+            for (i, far) in [(0, 0.), (1, 0.), (2, 0.), (3, 0.), (0, 1e7), (1, 1e7), (2, 1e7)] {
+                let mut m = Matrix::translation(Tuple::vector(far, far, far));
+                m.data[i][i] = determinant;
+                check(&format!("{place} (deslocada {far})"), m, determinant, invertible);
+            }
+            // Um eixo muito esticado e outro encolhido, em potencias de 2: o determinante continua exato. Mostra que o
+            // limite nao cresce com o maior numero da escala, nem recusa um eixo so por ser pequeno.
+            for i in 0..4 {
+                let (big, mut m) = ((1u64 << 20) as f64, Matrix::identity());
+                m.data[i][i] = determinant;
+                m.data[(i + 1) % 4][(i + 1) % 4] = big;
+                m.data[(i + 2) % 4][(i + 2) % 4] = 1. / big;
+                check(&format!("{place} (esticada)"), m, determinant, invertible);
+            }
+        }
+    }
+    check("infinito", Matrix::scaling(Tuple::vector(1e200, 1e200, 1.)), f64::INFINITY, true);
+    check("infinito", Matrix::scaling(Tuple::vector(-1e200, 1e200, 1.)), f64::NEG_INFINITY, true);
+    wrong.dedup();
+    assert!(wrong.is_empty(), "limite trocado: {}", wrong.join("; "));
+}

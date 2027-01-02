@@ -1,0 +1,13 @@
+{
+  "meta": {
+    "origem": "D-51, sobre a P8. Escrita antes de mudar tests/ e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "testes": { "antes": 261, "depois": 262, "falham": 0, "novo": "the_inverse_limit_is_the_same_in_both_places" },
+    "portao": "saida 0, 12 identica; src/ nao muda, entao as fontes sao as da P8"
+  },
+  "erros_plantados": {
+    "so o zero exato, em inverse e em is_invertible": "pegos no meio e logo abaixo do limite, com os dois sinais",
+    "<= no lugar de <, nos dois": "pegos so em cima do limite, com os dois sinais",
+    "limite dez vezes maior, nos dois": "pegos em cima e logo acima do limite, com os dois sinais",
+    "outros testes": "nenhum antigo pega os de inverse; os de is_invertible tambem nao"
+  }
+}

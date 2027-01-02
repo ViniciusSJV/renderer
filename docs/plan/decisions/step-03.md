@@ -197,17 +197,19 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 **O limite perto de zero da inversa ganha teste, num commit só dele, depois da P8 e antes da P9 (a pessoa, 2027-01-02; recomendação do agente).**
 - **Por quê (do agente):** três erros no limite passam pelos testes e pelo portão: só o zero exato quebrar, `<=` no lugar de `<`, e limite dez vezes maior. Só a comparação da P7 pega, e ela não roda no CI. Desde a P7, o limite está em dois lugares, `is_invertible` e `inverse`, e um pode mudar sem o outro.
 - **Condições (da pessoa):** nenhuma linha de `src/`; os dois lugares, com determinante positivo e negativo, logo abaixo, em cima e logo acima do limite; o comentário diz que o teste guarda o limite de hoje; os três erros plantados em cada lugar, um por vez, pegos pelo motivo certo; uma rodada de correção, que o revisor relê.
+- **Segunda rodada (a pessoa, 2027-01-02):** a primeira correção deixava passar o limite relativo à escala. Entrou a matriz com um eixo esticado e outro encolhido. Variante nova que ainda passe só é anotada, a não ser que mude a imagem de uma das 12 cenas ou da `cena_video`.
+- **Resultado:** um teste, 262 no total, 24 erros pegos. Duas variantes ainda passam, sem mudar imagem: limite que diminui em objeto pequeno, e inclinação acima de 1e6 recusada.
 - **Recusada:** deixar só como atenção do revisor.
 - **Onde entra:** spec do passo 3: "Casos perigosos e testes", "Commits"; `tests/`; `CLAUDE.md`, linha dos testes.
 
 ## D-52
 **O portão mais lento por causa da P8 é aceito (a pessoa, 2027-01-02; medido pelo agente).**
-- **Por quê:** a pessoa não disse. O que pesa do outro lado: a P8 deixa o render cerca de 14% mais rápido nas duas cenas.
+- **Por quê (da pessoa):** o ganho vale em todo render, e a espera é de segundos. Na medida, a P8 deixa o render cerca de 14% mais rápido nas duas cenas.
 - **Números:** o portão inteiro, do zero, foi de 15,5 para 24,4 s com 24 threads, e de 24,8 para 47,3 s preso a 4. Ele compila duas vezes.
 - **Onde entra:** spec do passo 3: "Limites que ficam".
 
 ## D-53
 **O sinal e os bits de dentro de um NaN podem mudar na inversa, desde a P7: fica como limite aceito (a pessoa, 2027-01-02; achado do revisor).**
-- **Por quê:** a pessoa não disse. O que se sabe: só acontece quando a conta já tem NaN; ele fica no mesmo lugar; o Rust não garante esses bits; nada em `src/` olha para eles [leitura].
+- **Por quê (da pessoa):** só acontece com entrada já estragada, e nada em `src/` olha o sinal do NaN. Além disso, ele fica no mesmo lugar, e o Rust não garante esses bits.
 - **Números:** 3532815 de 10,08 milhões de matrizes com NaN e infinito juntos. Nenhum número válido mudou, em 90,7 milhões.
 - **Onde entra:** spec do passo 3: "O que não muda", quarta exceção; "Limites que ficam".

@@ -33,7 +33,7 @@ Só o de hoje. O resultado de rodadas antigas fica nos relatórios.
 
 | Para quê | Comando | Último resultado |
 |---|---|---|
-| Testes | `cargo test --locked` | 261 passam (2027-01-01, Windows) |
+| Testes | `cargo test --locked` | 262 passam (2027-01-02, Windows) |
 | Testes da régua | `node --test tools/ruler/measure.test.js` | 22 passam (2026-12-31, Windows) |
 | Compilar tudo | `cargo build --release --locked --bins` | passa (2026-12-31, Windows) |
 | Cena do vídeo | `cena_video <saida.png> [largura] [altura]` | 960x540 com 4 threads: 11 s |
