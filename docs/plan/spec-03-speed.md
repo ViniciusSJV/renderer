@@ -1,6 +1,6 @@
 # Spec do passo 3: performance
 
-**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra.
+**Estado:** validada em 2026-12-31, com os dois contadores movidos, os ganhos mínimos e dois ajustes: a P5 dividida (D-35) e a ressalva da sombra para o passo 4 (D-36). Ajustada na P1 pela D-37: mais 9 testes e as atenções do revisor. Ajustada na P2 pela D-39, um teste a mais, e pela D-41, duas rodadas em grupo. Ajustada depois da P4 pela D-42, um limite a mais, e pela D-43, três testes a mais. Ajustada na P5a pela D-44, a reserva da lista e quatro testes, e pela D-45, a exceção de tempo. Ajustada na P6 pela D-47, o limite da malha mudada, pela D-48, a terceira exceção, e pela D-49, os testes da sombra. Ajustada depois da P6 pela D-50, o teste do limite de 10.
 **Tamanho:** completo, porque toca o caminho de toda imagem.
 
 **Lê junto:** `CLAUDE.md`, `status.md`. Medidas: [relatório](../reports/documentation-03/stop-1.md), seções 3 a 9 e 13. Decisões: [step-03](decisions/step-03.md). Protótipo medido, etapa por etapa: [prototype/](../reports/documentation-03/prototype/).
@@ -32,6 +32,7 @@ Renderizar mais rápido, com a imagem idêntica.
 - **D-47:** malha mudada depois de montada é limite aceito; coordenada acima de 10 perde parte do ganho.
 - **D-48:** transform sem inversa pode deixar de quebrar na sombra.
 - **D-49:** os testes da sombra que faltam, num commit só deles, antes da P7.
+- **D-50:** o teste do limite de 10 compara a malha com o triângulo solto.
 
 ## Dependências
 Depende dos passos 1 e 2. O passo 4 mexe na sombra e o 5, nas formas e nos grupos: os dois passam a trabalhar no caminho novo. O passo 4 pode desfazer parte do ganho da P6 (D-36).
@@ -219,8 +220,15 @@ Arquivos ensaiados: [speed_guard.rs](../reports/documentation-03/prototype/speed
 | 31 | Dois vidros: encostados, um dentro do outro e cruzados | `n1` e `n2` de todo acerto, pelos dois caminhos (R7) | depois da P5b (D-46) |
 | 32 | Filho e subgrupo na mesma distância | ganha o filho: lista e cor (R8) | depois da P5b (D-46) |
 | 33 | Grupo com filhos e subgrupos, com transform | os dois contam: lista, cor e sombra (R9) | depois da P5b (D-46) |
+| 34 | Superfície exatamente na luz | sem sombra; um fio antes da luz, sombra | depois da P6 (D-49) |
+| 35 | Superfície exatamente no ponto | sem sombra; um fio depois do ponto, sombra | depois da P6 (D-49) |
+| 36 | Luz dentro da forma | sombra: a saída, depois da luz, não desfaz a entrada | depois da P6 (D-49) |
+| 37 | Malha um fio antes da luz | sombra, mesmo com a caixa arredondada para depois dela | depois da P6 (D-49) |
+| 38 | Luz em NaN ou no infinito | quebra; não conta como "atrás" | depois da P6 (D-49) |
+| 39 | Peça achatada, triângulo ou subgrupo, numa malha depois da luz | quebra (D-48) | depois da P6 (D-49) |
+| 40 | Malha com coordenadas de milhares | a mesma resposta do triângulo solto; não diz qual é a certa | depois da P6 (D-49, D-50) |
 
-**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); com a D-46, 252; da P6 em diante, 254.
+**Contagem:** antes da P1, 221; na P1, 237; da P2 à P4, 238; com a D-43, 241; da P5a à P5b, 245 (D-44); com a D-46, 252; na P6, 254; com a D-49, 261.
 
 **O caso 18 não acompanha mudança em `src/matrix.rs`.** Se ele falhar, a conta mudou: é parada, e não motivo para mudar o teste.
 
@@ -298,7 +306,8 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | D-46 | "Casos perigosos e testes"; "Commits" | casos 27 a 33 |
 | D-47 | P6; "O que não muda"; "Limites que ficam" | `status.md`, pergunta do passo 5; caso 8 |
 | D-48 | "O que não muda" | a caça da P6 |
-| D-49 | "Casos perigosos e testes"; "Commits" | os testes da sombra, depois da P6 |
+| D-49 | "Casos perigosos e testes"; "Commits" | casos 34 a 40 |
+| D-50 | "Casos perigosos e testes" | caso 40; `status.md`, atenção do revisor no passo 5 |
 
 ## Paradas
 **Em toda parada de P2 a P8:** testes; os erros plantados (os 10 e os da D-37) de novo quando a parada mexer no lugar deles; portão sem previsão, com 12 `identica`; contagem da malha 64x64 igual à tabela; ganho pela tabela; revisor separado. **Nenhuma referência é gravada. Pare.**
@@ -326,10 +335,10 @@ No código final do protótipo, os mesmos 10 e mais 3 (NaN calado, plano calando
 | P5b | `n1` e `n2` comparando só o `t`, sem o objeto. **Desde a D-46, o caso 31 pega** |
 | P5b | subgrupos antes dos filhos: no empate, ganha outro. **Desde a D-46, o caso 32 pega** |
 | P5b e P6 | filhos ignorados num grupo que também tem subgrupos. **Desde a D-46, o caso 33 pega,** pela lista, pela cor e pela sombra |
-| P6 | luz exatamente na malha: `<` virar `<=` |
-| P6 | ponto exatamente na malha: `>` virar `>=` |
-| P6 | caixa pulada sem a folga |
-| P6 | NaN contado como "atrás", na conta da P4: `!(x >= 0.)` no lugar de `x < 0.`. O raio de sombra não sai, e o NaN não quebra (D-42) |
+| P6 | luz exatamente na malha: `<` virar `<=`. **Desde a D-49, o caso 34 pega** |
+| P6 | ponto exatamente na malha: `>` virar `>=`. **Desde a D-49, o caso 35 pega** |
+| P6 | caixa pulada sem a folga. **Desde a D-49, o caso 37 pega** |
+| P6 | NaN contado como "atrás", na conta da P4: `!(x >= 0.)` no lugar de `x < 0.`. O raio de sombra não sai, e o NaN não quebra (D-42). **Desde a D-49, o caso 38 pega** |
 | P7 | matriz quase sem inversa: hoje quebra perto de zero, e deixaria de quebrar se só o zero exato contasse |
 
 **P9, fechamento**
@@ -354,12 +363,13 @@ Um por mudança, só depois do "validado", que nas rodadas em grupo vale para os
 | P5b | `object.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `docs/` | `Passo 3, P5b: uma lista de acertos por raio, sem copiar o objeto` |
 | depois da P5b | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes das tampas, do triangulo pelas duas faces, do vidro no mesmo t e do grupo misto (D-46)` |
 | P6 | `bounds.rs`, `groups.rs`, `intersection.rs`, `world.rs`, `tests/shadow_nan.rs`, `docs/` | `Passo 3, P6: a sombra para no primeiro acerto valido (D-34)` |
+| depois da P6 | `tests/speed_guard.rs`, `docs/`, `CLAUDE.md` | `Passo 3: testes da sombra na luz, no ponto, na folga, no NaN e na conferencia da malha (D-49)` |
 | P7 | `matrix.rs`, `docs/` | `Passo 3, P7: inversa com as mesmas contas, sem repetir` |
 | P8 | `Cargo.toml`, `docs/` | `Passo 3, P8: compilacao com LTO e uma unidade so (D-28)` |
 | P9 | `tools/ruler-baseline.json`, `CLAUDE.md`, `docs/` | `Passo 3, P9: fechamento, com o tempo do codigo e o do compilador` |
 
 ## Critério de pronto
-- `cargo test --locked`: 254 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
+- `cargo test --locked`: 261 passam. `node --test tools/ruler/measure.test.js`: 22 passam.
 - `node tools/enki/gate-run.js`: saída 0, com 12 `identica`, em cada parada.
 - `git diff --stat e2309d3 --` com os congelados, `caps/`, `README.md`, `Cargo.lock`, os `.obj` e `tools/ruler/` sai vazio.
 - Cada parada de P2 a P8 tem o ganho acima do piso, medido em rodízio; a P5a só não pode piorar mais de 3%, com a exceção da D-45.

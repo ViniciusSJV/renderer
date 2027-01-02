@@ -3,8 +3,7 @@
 **Atualizado em:** 2027-01-01. Limite: 150 linhas. O histórico fica nos relatórios.
 
 ## Próximo trabalho
-1. Passo 3, os testes da sombra que faltam, num commit só deles (D-49). Autorizado pela pessoa em 2027-01-01.
-2. Depois, a P7 com a P8, em sessão nova. **Não começa sem a pessoa autorizar.**
+1. Passo 3, a P7 com a P8, em sessão nova. **Não começa sem a pessoa autorizar.**
 
 ## Em andamento
 Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
@@ -22,7 +21,7 @@ Passo 3. Paradas: P1; P2; P3 com P4; P5a; P5b; P6; P7 com P8; P9 (D-41).
 | P5b, uma lista só por raio | validada em 2027-01-01; 245 testes; 12 `identica`; contra a P4, `cena_video` -39,0% e `librarian_measure` -49,3%; 0 diferenças em 8 milhões de raios sorteados | [P5b](../reports/step-03/stop-5.md) |
 | Testes que faltavam (D-46) | validada em 2027-01-01; 252 testes; 12 `identica`; 40 erros plantados, 40 pegos; nenhuma linha de `src/` | [testes da D-46](../reports/step-03/stop-6.md) |
 | P6, a sombra para no primeiro acerto | validada em 2027-01-01; 254 testes; 12 `identica`; contra a P5b, `cena_video` -21,2% e `librarian_measure` -14,4%; 0 diferença fora da regra em 30,8 milhões de raios; decisões D-47 a D-49 | [P6](../reports/step-03/stop-7.md) |
-| Testes da sombra (D-49) | não começou | |
+| Testes da sombra (D-49) | validada em 2027-01-01; 261 testes; 12 `identica`; os oito erros plantados, pegos; o teste do limite de 10 só compara (D-50); nenhuma linha de `src/` | [testes da D-49](../reports/step-03/stop-8.md) |
 
 ## Fechados
 | Passo | Data | Commit e CI | Relatórios |
@@ -55,6 +54,10 @@ Nenhum é corrigido fora do passo indicado (D-3). Provas no [mapa](../reports/ma
 
 **Pergunta obrigatória da spec do passo 5 (D-47, a pessoa, 2027-01-01)**
 - **Fechar os campos de `Groups`, para ninguém mudar a malha sem remontar?** Hoje eles são públicos, e mudar a malha depois de montada pode apagar uma sombra ou calar um NaN. Os casos estão na spec do passo 3, "Limites que ficam". Fechar muda a API e testes antigos. `src/groups.rs:19-31`
+
+**Atenção do revisor na spec do passo 5 (D-50, a pessoa, 2027-01-01).** Dois erros que passam pelos testes, na conferência da malha; o código não tem nenhum:
+- **Limite de 10 trocado por 100 ou por 1000.** Com 1000 há um caso conhecido de resposta diferente; com 100, nenhum. `src/groups.rs:13`
+- **Transform que tem inversa aceito no lugar da identidade,** no triângulo ou no subgrupo. Só muda a resposta com a última linha da matriz fora do comum. `src/groups.rs:101`, `:105`
 
 **Para anotar, sem código (D-42)**
 - Barrar luz ou câmera com NaN ou infinito na entrada, uma vez por cena, e não a cada raio. Hoje a cena começa, e pode quebrar no meio, sair com cor inválida ou sair preta sem aviso. `src/lights.rs`, `src/camera.rs`, `src/world.rs`. Sem passo.

@@ -182,4 +182,13 @@ A medição está no [relatório](../../reports/documentation-03/stop-1.md). As 
 - **Por quê (do agente):** a caça não roda no CI.
 - **Condições (da pessoa):** nenhuma linha de `src/`; valores fixos, vindos da geometria; cada teste falha com o erro dele plantado, pelo motivo certo; a cópia sem erro roda antes; uma rodada de correção, que o revisor relê.
 - **Recusada:** deixar só com a caça.
+- **Resultado:** sete testes, 261 no total. A condição dos valores da geometria não vale para o limite de 10 (D-50).
 - **Onde entra:** spec do passo 3: "Casos perigosos e testes", "Commits"; `tests/`; `CLAUDE.md`, linha dos testes.
+
+## D-50
+**O teste do limite de 10 entra como comparação: a malha responde igual ao mesmo triângulo solto (a pessoa, 2027-01-01; opção recomendada pelo agente).**
+- **Por quê (da pessoa):** ele guarda a resposta de hoje, não a da geometria. A exigência de valor geométrico, da D-49, não valia para esse caso.
+- **Números:** o limite de 10 mil muda a resposta em 461 raios, de 2,56 bilhões, e nos 461 a conta exata nega a sombra. O limite protege a imagem idêntica, não uma sombra certa.
+- **Dois erros parecidos ainda passam pelos testes** e ficam como atenção do revisor na spec do passo 5 (a pessoa): limite de 100 ou de 1000; e transform que tem inversa aceito no lugar da identidade.
+- **Recusada:** tirar o teste e deixar o limite de 10 sem proteção no CI.
+- **Onde entra:** spec do passo 3: "Casos perigosos e testes", caso 40; `status.md`, "Para acompanhar"; `tests/speed_guard.rs`, comentário do teste.

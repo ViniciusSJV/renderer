@@ -53,5 +53,6 @@
 | D-47 | Malha mudada depois de montada pode perder a sombra ou calar um NaN: limite aceito; fechar os campos de `Groups` é pergunta obrigatória do passo 5 | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-47) |
 | D-48 | Transform sem inversa não quebra mais no raio de sombra se outro objeto já tapa a luz: terceira exceção | 2027-01-01 | vale | [step-03](decisions/step-03.md#d-48) |
 | D-49 | Os testes que faltam na sombra, oito erros, num commit só deles, antes da P7 | 2027-01-01 | vale; muda a contagem da D-46 | [step-03](decisions/step-03.md#d-49) |
+| D-50 | O teste do limite de 10 compara a malha com o triângulo solto; guarda a resposta de hoje, não a da geometria | 2027-01-01 | vale; exceção à D-49 | [step-03](decisions/step-03.md#d-50) |
 
 O próximo número livre está em [inbox.md](inbox.md).

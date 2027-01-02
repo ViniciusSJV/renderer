@@ -732,3 +732,155 @@ fn a_group_uses_its_children_and_its_subgroups() {
         assert!(!world.is_shadowed(eye.origin, lamp(2.)), "{name}: luz livre");
     }
 }
+
+// Passo 3 (D-49): daqui para baixo, os erros da sombra que so a caca da P6 pegava, e ela nao roda no CI.
+
+/// As formas com uma face em `y`, no caminho do eixo y: `inside` diz se o corpo fica acima (1) ou abaixo (-1) dela.
+/// Todos os numeros sao exatos em binario, e a conta da distancia tambem.
+fn faces(y: f64, inside: f64) -> Vec<(&'static str, Object)> {
+    let triangle = Triangle::new(Tuple::point(-4., y, -4.), Tuple::point(4., y, -4.), Tuple::point(0., y, 4.));
+    vec![
+        ("triangulo", triangle.into()),
+        ("plano", moved(Plane::default().into(), shift(0., y, 0.))),
+        ("esfera", moved(Sphere::default().into(), shift(0., y + inside, 0.))),
+        ("cubo", moved(Cube::default().into(), shift(0., y + inside, 0.))),
+    ]
+}
+
+/// Se ha sombra entre dois pontos do eixo y, com a forma solta e em grupo. As duas respostas tem de ser iguais.
+fn shadowed_on_y(name: &str, object: Object, point: f64, light: f64) -> bool {
+    let light = Light::point_light(Tuple::point(0., light, 0.), Color::white());
+    let [loose, grouped] = [world_of(vec![object], vec![]), world_of(vec![], vec![Groups::from(vec![object])])]
+        .map(|world| world.is_shadowed(Tuple::point(0., point, 0.), light));
+    assert_eq!(loose, grouped, "{name}: solta e em grupo");
+    loose
+}
+
+// Com `t <= distancia`, a superficie em que a luz esta encostada taparia a propria luz.
+#[test]
+fn a_surface_exactly_at_the_light_makes_no_shadow() {
+    let hair = 1. / 1048576.;
+    for (name, face) in faces(4., 1.) {
+        assert!(!shadowed_on_y(name, face, 0., 4.), "{name}: luz na superficie");
+        assert!(shadowed_on_y(name, face, 0., 4. + hair), "{name}: luz logo depois da superficie");
+    }
+}
+
+// Com `t >= 0`, a superficie em que o ponto esta faria sombra nele mesmo.
+#[test]
+fn a_surface_exactly_at_the_point_makes_no_shadow() {
+    let hair = 1. / 1048576.;
+    for (name, face) in faces(4., -1.) {
+        assert!(!shadowed_on_y(name, face, 4., 9.), "{name}: ponto na superficie");
+        assert!(shadowed_on_y(name, face, 4. - hair, 9.), "{name}: ponto logo antes da superficie");
+    }
+}
+
+// A luz dentro da forma: o raio entra antes dela e sai depois. O `t` da saida nao desfaz a sombra.
+#[test]
+fn a_light_inside_a_shape_is_blocked_by_its_near_side() {
+    let mut can = Cylinder::default();
+    (can.minimum, can.maximum, can.closed) = (-1., 1., true);
+    for (name, shape) in [("esfera", Object::from(Sphere::default())), ("cubo", Cube::default().into()), ("cilindro", can.into())] {
+        for side in [-3., 3.] {
+            assert!(shadowed_on_y(name, shape, side, 0.), "{name}, ponto em y = {side}");
+        }
+    }
+}
+
+// A borda da caixa e a superficie sao o mesmo plano, e a luz esta um fio alem dele. A conta da caixa arredonda para
+// depois da luz: sem a folga, a malha seria pulada e a sombra, perdida. Nos quatro casos a luz esta mesmo tapada,
+// conferido fora daqui com a conta exata, em numeros inteiros. O teste depende do ultimo bit da conta do triangulo:
+// se ela for escrita de outro jeito, mesmo certo, ele pode falhar, e os casos tem de ser escolhidos de novo.
+#[test]
+fn a_mesh_a_hair_before_the_light_keeps_its_shadow() {
+    let corner = |p: [f64; 3]| Tuple::point(p[0], p[1], p[2]);
+    for (i, ([a, b, c], point, light)) in [
+        ([[1.125, -2., 1.5], [2.5, -2., 1.625], [-2.75, -2., -1.625]], [0., 2.625, -5.875], [-0.5895978005306692, -2.0000000000000004, 0.04399966736189754]),
+        ([[-1.5, 0.125, 3.5], [-2.5, -3.125, 3.5], [-0.875, 1.875, 3.5]], [-4.875, 2.875, -1.], [-1.537849385711418, -0.03625413195492691, 3.5000000000000004]),
+        ([[3.875, 0.125, 2.375], [1.875, 0.125, 0.625], [-2.875, 0.125, -3.]], [-5.625, 4.375, 2.375], [-0.038817451865690425, 0.12499999999999993, -0.8063936509125474]),
+        ([[0.375, -1.375, -1.125], [0.5, -1.375, 1.125], [-3.625, -1.375, -1.25]], [1.125, -3.5, -2.875], [-0.8434289297621471, -1.3749999999999998, -0.5696076005369793]),
+    ].into_iter().enumerate() {
+        let mesh = Groups::from(vec![Triangle::new(corner(a), corner(b), corner(c)).into()]);
+        let light = Light::point_light(corner(light), Color::white());
+        assert!(world_of(vec![], vec![mesh]).is_shadowed(corner(point), light), "caso {i}: sombra perdida");
+    }
+}
+
+// Com a luz em NaN ou no infinito, a conta do lado da superficie da NaN. Contar isso como "atras" pularia o raio de
+// sombra, e a cor sairia calada. Com NaN, quem quebra e a criacao do raio; com infinito, o `t`.
+#[test]
+fn a_light_with_a_broken_position_is_not_behind_the_surface() {
+    let eye = ray([0., 0., -5.], [0., 0., 1.]);
+    for (name, x, expected) in [
+        ("luz boa", 0., None),
+        ("luz NaN", f64::NAN, Some("Invalid args. to Ray. origin = Tuple::point | direction = Tuple::vector")),
+        ("luz no infinito", f64::INFINITY, Some("t NaN no raio de sombra")),
+    ] {
+        let mut world = world_of(vec![Sphere::default().into()], vec![]);
+        world.lights = vec![Light::point_light(Tuple::point(x, 0., -9.), Color::white())];
+        let error = catch_unwind(AssertUnwindSafe(|| world.color_at(eye, 1))).err();
+        let message = error.as_ref().map(|error| *error.downcast_ref::<&str>().unwrap_or(&"outra quebra"));
+        assert_eq!(message, expected, "{name}");
+    }
+}
+
+// Passo 3 (D-48): transform sem inversa quebra, e continua quebrando com a malha toda depois da luz. Se a caixa dela
+// fosse pulada, o erro ficaria calado. O 9,5 fica abaixo de 10, o tamanho ate o qual a caixa pode ser pulada.
+#[test]
+fn a_mesh_with_a_flattened_part_breaks_even_beyond_the_light() {
+    for (name, depth, expected) in [("inteira", 1., None), ("achatada", 0., Some("Its is not invertible"))] {
+        let place = shift(0., 0., 9.5) * Matrix::scaling(Tuple::vector(1., 1., depth));
+        let (good, child) = (wall(9.5), moved(wall(0.), place));
+        let part = || {
+            let mut part = Groups::from(vec![wall(0.)]);
+            part.transform = place;
+            part
+        };
+        let whole = || Groups::from(vec![good]);
+        // A peca vem sozinha, no fim e no comeco: conferir so uma ponta da malha nao basta.
+        for (which, mesh) in [
+            ("triangulo sozinho", Groups::from(vec![child])),
+            ("triangulo no fim", Groups::from(vec![good, child])),
+            ("triangulo no comeco", Groups::from(vec![child, good])),
+            ("subgrupo sozinho", Groups::from_subgroups(vec![part()])),
+            ("subgrupo no fim", Groups::from_subgroups(vec![whole(), part()])),
+            ("subgrupo no comeco", Groups::from_subgroups(vec![part(), whole()])),
+        ] {
+            assert_eq!(shadow_panic(&world_of(vec![], vec![mesh])).as_deref(), expected, "{which}, peca {name}");
+        }
+    }
+}
+
+// Passo 3 (D-47, D-50): guarda a resposta de hoje, nao a da geometria. Com coordenadas de milhares, a conta do
+// triangulo erra mais que a da caixa. Pular a caixa daria uma resposta para a malha e outra para o mesmo triangulo
+// solto. O teste cobra que as duas sejam iguais, sem dizer qual e a certa: pela geometria exata, a luz esta livre, e
+// a conta do triangulo diz que nao. Nao se conhece caso em que o limite de 10 guarde uma sombra que a geometria
+// confirme. So vigia enquanto o triangulo solto disser "sombra".
+#[test]
+fn a_huge_mesh_answers_like_its_loose_triangle() {
+    let corner = |p: [f64; 3]| Tuple::point(p[0], p[1], p[2]);
+    for (i, ([a, b, c], point, light)) in [
+        (
+            [[2890.3182902587564, -1562.778490420491, 817.9636658049732], [2154.1755462687934, -2216.79454523497, -1633.3286586770334], [499.94534984785986, -2538.3425434828796, -1635.616748911032]],
+            [502.9970078652501, -2537.7549973741534, -1635.6395416707082],
+            [502.9688047871719, -2537.7662020443427, -1635.6670247831935],
+        ),
+        (
+            [[-8446.489586952088, 8055.467455967453, 2328.2297430622134], [-4974.352962988654, -2670.538588234007, 4657.655051430474], [402.3897102010092, -1298.3497246830434, -9653.793911628818]],
+            [-4959.492173731589, -2671.576807299264, 4622.913451293965],
+            [-4960.36169659708, -2673.261477374181, 4626.685509379329],
+        ),
+        (
+            [[-2948.9503112395246, 7391.06001120923, -4503.878172954965], [9416.30595470219, -7391.67228548981, 5644.406712678463], [-5486.537883985508, -7190.77892937417, 2216.6987679328113]],
+            [9396.752188866834, -7393.937093260669, 5641.172818177076],
+            [9398.00179688861, -7396.95261842064, 5642.9587946916245],
+        ),
+    ].into_iter().enumerate() {
+        let huge: Object = Triangle::new(corner(a), corner(b), corner(c)).into();
+        let light = Light::point_light(corner(light), Color::white());
+        let loose = world_of(vec![huge], vec![]).is_shadowed(corner(point), light);
+        let mesh = world_of(vec![], vec![Groups::from(vec![huge])]).is_shadowed(corner(point), light);
+        assert_eq!(mesh, loose, "caso {i}: malha e triangulo solto");
+    }
+}

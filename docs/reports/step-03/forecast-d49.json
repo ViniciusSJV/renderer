@@ -1,0 +1,18 @@
+{
+  "meta": {
+    "origem": "testes da D-49, sobre a P6 (0a73cf5). Escrita antes de mudar tests/ e de compilar. Nao vai para o portao, que roda sem previsao.",
+    "src": "nenhuma linha muda",
+    "portao": "saida 0, 12 identica",
+    "testes": "254 mais os novos; 0 falham"
+  },
+  "erros_plantados": {
+    "regra": "os 254 de antes deixam passar os oito; cada um derruba o teste novo dele, com a mensagem do caso",
+    "luz exatamente na malha, < vira <=": "sombra a mais",
+    "ponto exatamente na malha, > vira >=": "sombra a mais",
+    "caixa pulada sem folga": "sombra perdida",
+    "NaN contado como atras": "a cor sai, sem quebrar",
+    "o ultimo t decide": "sombra perdida, com a luz dentro da forma",
+    "conferencia sem ver o transform do triangulo, e o do subgrupo": "transform sem inversa deixa de quebrar",
+    "limite de 10 trocado por 10 mil": "sombra perdida em triangulo grande. Duvida: a resposta a guardar pode nao ser a da geometria"
+  }
+}
